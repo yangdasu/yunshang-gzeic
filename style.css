@@ -65,3 +65,40 @@ article:has(#atlas:not([hidden])){width:min(1220px,97vw)}#atlas{display:grid;gri
 #shade{grid-template-columns:minmax(0,1fr)}
 @media(max-aspect-ratio:4/5){.welcome{top:13%}.sub{font-size:14px}.starts{bottom:14%}#walkGate{bottom:8%}}
 @media(max-width:380px){.tools{gap:3px;right:9px}.where{left:9px}.where strong{max-width:65px;font-size:13px}.tools .disc{padding:0 7px;min-width:31px;width:auto}.film{gap:6px}.film input{width:56px}.film span{min-width:38px}}
+
+#walk kbd{font:600 11px Arial;color:#ffe6ae;border:1px solid #ffffff70;border-radius:5px;padding:2px 4px;min-width:19px}
+.guide{flex-direction:column;align-items:stretch}
+.guide button{justify-content:space-between;gap:14px}
+#onFoot #flight,#inAir #land,#nearby,#track[aria-pressed=true],#resume{color:#113a41;background:#ffdb82}
+#flight kbd,#land kbd,#nearby kbd,#track[aria-pressed=true] kbd{color:#143b40;border-color:#16333b66}
+#nearby{position:absolute;left:50%;bottom:calc(var(--gap) + 73px);transform:translateX(-50%);gap:10px}
+#hints span+span{margin-left:20px;color:#ffe5ab}
+#altitude{display:grid;place-items:center;min-height:34px;font:600 12px Arial}
+#lift{top:auto;bottom:106px}
+#lift button{min-width:62px;display:flex}
+#aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:16px;height:16px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #123}
+#aim.tracked{border-color:#ffdd68;width:36px;height:36px}
+#options .actions{margin-top:14px;display:grid;grid-auto-columns:1fr;grid-auto-flow:column}
+#options button{padding:0 4px}
+.sensitivity{display:flex;align-items:center;gap:12px;font-size:14px;margin:24px 0}
+#sense{flex:1;min-width:0;accent-color:#165757}
+#senseVal{width:41px}
+.camBar{display:flex;position:absolute;left:50%;transform:translateX(-50%);top:var(--gap);gap:7px}
+#crop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 150vmax #00111fc4}
+#crop .grid{position:absolute}
+#mapFrame{user-select:none}
+#visitHere{pointer-events:auto;height:34px;padding:0 15px;border-radius:24px;font-size:13px}
+@media(max-width:540px){#visitHere{height:30px;font-size:12px;padding:0 9px}.caption span{font-size:16px;letter-spacing:1px}.caption div{gap:6px}.caption i{width:12px}}
+@media(max-width:355px){.camBar{gap:3px}.camBar button{padding:0 6px}}
+@media(pointer:coarse),(max-width:940px){
+ #walk kbd{display:none}.guide button{justify-content:center}#nearby{bottom:162px}
+ #lift{bottom:102px}#altitude{height:28px;min-height:28px;font-size:11px}
+ .guide{gap:6px}.guide button{min-height:36px}
+ #hints{display:none}#mini{top:75px}#toast{max-width:96vw;white-space:normal;text-align:center}
+}
+@media(max-height:550px){
+ .guide{top:64px;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 130px)}
+ #lift{bottom:60px;display:flex;gap:6px}#nearby{bottom:22px}
+ #stick{bottom:14px}#run{bottom:14px}#altitude{padding:0 8px}
+ #hints{display:none}
+}

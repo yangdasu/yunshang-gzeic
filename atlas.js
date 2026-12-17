@@ -12,7 +12,8 @@ export const places=[
 export function atlas(player,go){
  const sheet=$('#sheet'),frame=$('#mapFrame'),img=$('#base'),r=$('#radar').getContext('2d')
  img.src=plan
- let zoom=1,dx=0,dy=0,w=1,h=1,filter=0,drag,tilt=false
+ let zoom=1,dx=0,dy=0,w=1,h=1,filter=0,tilt=false
+ const touches=new Map()
  const coord=(x,z)=>[(x+270)/860,(z+350)/500]
  function pin(el,x,z){
   let [u,v]=coord(x,z);el.style.left=u*w+'px';el.style.top=v*h+'px'
@@ -51,19 +52,43 @@ export function atlas(player,go){
  })
  $('#query').oninput=()=>{tilt=false;list()}
  function scale(f,x=frame.clientWidth/2,y=frame.clientHeight/2){
-  const n=clamp(zoom*f,1,12)
+  const n=clamp(zoom*f,1,16)
   dx=x-(x-dx)*n/zoom;dy=y-(y-dy)*n/zoom;zoom=n;paint()
  }
  Array.from($('#zoom').children).forEach((b,i)=>b.onclick=()=>scale([1/1.55,0,1.55][i]))
  frame.onwheel=e=>{e.preventDefault();let box=frame.getBoundingClientRect();scale(e.deltaY<0?1.25:.8,e.clientX-box.left,e.clientY-box.top)}
- frame.onpointerdown=e=>{tilt=false;if(e.target.closest('#zoom'))return;drag=[e.clientX-dx,e.clientY-dy,e.pointerId]}
- frame.onpointermove=e=>{
-  if(!drag||drag[2]!==e.pointerId)return
-  const x=e.clientX-drag[0],y=e.clientY-drag[1]
-  if(!tilt&&hypot(dx-x,dy-y)<5)return
-  frame.setPointerCapture(e.pointerId);tilt=true;dx=x;dy=y;paint()
+ function gesture(){
+  const [a,b]=touches.values()
+  if(!b)return [...a,0]
+  return [(a[0]+b[0])/2,(a[1]+b[1])/2,hypot(a[0]-b[0],a[1]-b[1])]
  }
- frame.onpointerup=frame.onpointercancel=()=>{drag=null;setTimeout(()=>tilt=false,0)}
+ frame.onpointerdown=e=>{
+  if(e.target.closest('#zoom')||touches.size>=2)return
+  if(!touches.size)tilt=false
+  touches.set(e.pointerId,[e.clientX,e.clientY])
+  if(touches.size===2)tilt=true
+ }
+ frame.onpointermove=e=>{
+  if(!touches.has(e.pointerId))return
+  const [a,b,r]=gesture(),point=touches.get(e.pointerId)
+  if(!tilt&&hypot(e.clientX-point[0],e.clientY-point[1])<5)return
+  frame.setPointerCapture(e.pointerId);tilt=true
+  touches.set(e.pointerId,[e.clientX,e.clientY])
+  const [x,y,d]=gesture(),box=frame.getBoundingClientRect()
+  dx+=x-a;dy+=y-b
+  if(r>1)scale(d/r,x-box.left,y-box.top)
+  else paint()
+ }
+ addEventListener('pointerup',end)
+ addEventListener('pointercancel',end)
+ function end(e){if(touches.delete(e.pointerId)&&!touches.size)setTimeout(()=>tilt=false,0)}
+ function key(k){
+  if(['Equal','NumpadAdd'].includes(k))scale(1.4)
+  else if(['Minus','NumpadSubtract'].includes(k))scale(1/1.4)
+  else if(['Digit0','Numpad0'].includes(k))scale(0)
+  else return false
+  return true
+ }
  addEventListener('resize',()=>{if(!$('#atlas').hidden)paint()})
  function radar(){
   let {x,z,yaw}=player
@@ -78,5 +103,5 @@ export function atlas(player,go){
   let name=hypot(x-nearest[2],z-nearest[3])>45?'校园道路':nearest[0]
   if($('#area').textContent!==name)$('#area').textContent=name
  }
- return {open(){zoom=1;dx=dy=0;$('#query').value='';$('#filters button').click()},radar}
+ return {key,open(){touches.clear();zoom=1;dx=dy=0;$('#query').value='';$('#filters button').click()},radar}
 }

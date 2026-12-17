@@ -110,11 +110,26 @@ export function inspect(){
   }
  }
  $('#labels').onclick=()=>{labels=!labels;$('#labels').setAttribute('aria-pressed',String(labels));dirty=true}
+ let overhead=false,previous=null
+ function topView(){
+  if(!overhead){
+   previous=camera.position.clone().sub(orbit.target)
+   camera.position.copy(orbit.target).add(V(0,Math.max(previous.length(),30),.001))
+  }else camera.position.copy(orbit.target).add(previous)
+  overhead=!overhead;orbit.update();dirty=true
+ }
  function choose(i){
+  overhead=false
   index=(i+presets.length)%presets.length
   let [name,x,y,z,a,b,c,f]=presets[index]
   camera.position.set(x,y,z);orbit.target.set(a,b,c)
+  orbit.mouseButtons.LEFT=index===9?T.MOUSE.PAN:T.MOUSE.ROTATE
+  orbit.touches.ONE=index===9?T.TOUCH.PAN:T.TOUCH.ROTATE
+  orbit.maxDistance=index===9?y:610
+  orbit.minDistance=index===9?y/24:.62
+  $('#tip').textContent=index===9?'拖动平移 · Shift 拖动旋转 · 双指或滚轮缩放 · 0 复位':'拖动旋转 · 双指缩放 · F 俯看 · 左右切换 · Esc 返回'
   camera.fov=f;fit();orbit.update()
+  $('#visitHere').textContent=index===10?'到门前':[0,1,9,30,31].includes(index)||index>=36?'打开地图':'到现场'
   $('#number').textContent=String(index+1).padStart(2,'0')
   $('#place').textContent=name;$('#labels').textContent=index===1?'标注':'楼名'
   buttons.forEach((button,j)=>{button.classList.toggle('active',j===index);button.setAttribute('aria-pressed',String(j===index))})
@@ -141,23 +156,32 @@ export function inspect(){
  let px=0,py=0
  $('#view').addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY})
  $('#view').addEventListener('pointerup',e=>{if(hypot(e.clientX-px,e.clientY-py)<4)document.body.classList.remove('clean')})
- if(matchMedia('(pointer:coarse)').matches)$('#tip').textContent='单指旋转 · 双指缩放和平移 · 点按恢复界面'
- else $('#tip').textContent+='　J 路口对照　V 沿路查看'
  addEventListener('resize',()=>{if(active)fit()})
  addEventListener('keydown',e=>{
   if(!active)return
+  e.stopImmediatePropagation()
   keys[e.code]=1;if(e.repeat)return
   if(e.code==='KeyH')show()
-  if(e.code==='KeyG')$('#trees').click()
+  if(e.code==='KeyG')index===9?$('#back').click():choose(9)
+  if(e.code==='KeyX')index===10?$('#back').click():choose(10)
+  if(e.code==='KeyM')$('#visitHere').dispatchEvent(new Event('openmap'))
+  if(e.code==='KeyF')topView()
+  if(e.code==='KeyP')$('#shutter').click()
+  if(['Equal','NumpadAdd','Minus','NumpadSubtract'].includes(e.code)){
+   const offset=camera.position.clone().sub(orbit.target)
+   camera.position.copy(orbit.target).addScaledVector(offset,['Equal','NumpadAdd'].includes(e.code)?.75:4/3)
+   orbit.update();dirty=true
+  }
   if(e.code==='KeyJ')choose(index===30?31:30)
-  if(e.code==='KeyV')choose(index===28?29:index===29?1:28)
+  if(e.code==='KeyV')$('#back').click()
   if(e.code==='KeyL')$('#labels').click()
-  if(e.code==='Escape')document.body.classList.remove('clean')
+  if(e.code==='Escape')document.body.classList.contains('clean')?show():$('#back').click()
   if(e.code==='ArrowRight')choose(index+1)
   if(e.code==='ArrowLeft')choose(index-1)
   if(e.code==='KeyR')choose(index)
   if(e.code==='KeyT')light()
-  if(e.code.startsWith('Digit'))choose((+e.code.slice(-1)+9)%10)
+  if(['Digit0','Numpad0'].includes(e.code))choose(index)
+  else if(e.code.startsWith('Digit'))choose(+e.code.slice(-1)-1)
  })
  addEventListener('keyup',e=>keys[e.code]=0)
  addEventListener('blur',()=>keys={})
@@ -187,7 +211,7 @@ export function inspect(){
   $('#loading').hidden=true
  }
  requestAnimationFrame(frame)
- return {enter(i=1){
+ return {get index(){return index},enter(i=1){
   active=true;orbit.enabled=true;day=0;climate(0,0,0);$('#light span').textContent='日光'
   if(!labels)$('#labels').click()
   choose(i)

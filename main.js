@@ -8,7 +8,7 @@ import {pond,animateDetails} from './pond.js'
 import {sports} from './sports.js'
 import {saveModel} from './export.js'
 import {roam} from './roam.js'
-import {inspect} from './inspect.js'
+import {terrainView} from './inspect.js'
 async function main(){
  await Promise.all([preload(),document.fonts.load('32px Ink')])
  base();architecture();section('Athletics');sports();section('Garden');vegetation();section('Bridge_and_fence');pond();bake()
@@ -35,13 +35,6 @@ window.plan=(x=133,z=-101,w=960,h=540)=>{
  top.position.set(x,750,z);top.up.set(0,0,-1);top.lookAt(x,0,z)
  animateDetails(1);renderer.render(scene,top)
 }
-window.saveModel=saveModel;roam(inspect());window.ready=true
- const jump=Number(new URLSearchParams(location.search).get('view'))
- if(jump>0&&jump<=62){
-  document.querySelector('#visit').click()
-  document.querySelectorAll('nav button')[jump-1].click()
-  document.querySelector('#labels').click()
- }
-
+window.saveModel=saveModel;roam(terrainView());window.ready=true
 }
 main()

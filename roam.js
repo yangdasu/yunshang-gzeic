@@ -1,30 +1,37 @@
+import {portraits,environment} from './environment.js'
 import {Raycaster} from 'three'
 import {scene,camera,renderer,uni,buildings,hit,clamp,hypot,sin,cos,atan2,PI,lerp,climate,resize,soft,quality,setQuality} from './engine.js'
-import {ground,drive,fieldRoad,approach} from './site.js'
+import {ground,approach} from './site.js'
 import {animateDetails} from './pond.js'
 import {student,atmosphere} from './actors.js'
 import {atlas,places} from './atlas.js'
 import {initCollision,move,blocked,safe} from './motion.js'
 const $=s=>document.querySelector(s),show=(s,v)=>$(s).hidden=!v
-const path=[approach(0,15),...drive,...fieldRoad.slice(5,-1).reverse()]
-const dist=[0]
-for(let i=1;i<path.length;i++)dist.push(dist[i-1]+hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))
-const length=dist.at(-1)
-function trace(s){
- let i=1;while(i<dist.length-1&&dist[i]<s)i++
- let f=clamp((s-dist[i-1])/(dist[i]-dist[i-1]))
- return path[i-1].map((v,j)=>lerp(v,path[i][j],f))
-}
-export function roam(review){
+export function roam(overview){
  initCollision()
  const mood=atmosphere(),crew=[0,1,2,3].map(i=>student(i)),view=$('#view')
  const p={x:0,y:.19,z:0,yaw:0,pitch:-.13,style:0,day:0,sky:0,season:0}
- let mode='home',angle=0,droneY=12,photo=false,hero=true,distCam=4.7,lock=false,keys={},joy=[0,0],touchRun=false,up=0,clock=0,prev=0,auto=-1,hold=null,stickId,tm,lastSave=0,lastRadar=-1
+ const images=portraits(crew)
+ const outfits=['暖橙','湖绿','珊瑚','靛蓝']
+ function renderProfile(){
+  $('#avatar').src=images[p.style]
+  $('#currentRole').textContent=outfits[p.style]
+ }
+ const stages=[['校门'],['双亭曲桥',205,-2.3,-4,190,1,-23,54],['操场',48,48,82,-71,17,-40,55],['校区鸟瞰',-166,203,191,10,1,-80,53]]
+ let stage=0
+ function switchStage(n){
+  stage=(stage+n+stages.length)%stages.length
+  $('#stageName').textContent=stages[stage][0]
+ }
+ $('#stagePrev').onclick=()=>switchStage(-1);$('#stageNext').onclick=()=>switchStage(1)
+ $('#about').onclick=()=>panel('version','版本信息')
+ $('#homeSettings').onclick=()=>config()
+ let mode='home',angle=0,droneY=12,photo=false,hero=true,distCam=4.7,lock=false,keys={},joy=[0,0],touchRun=false,up=0,clock=0,prev=0,stickId,tm,lastSave=0,lastRadar=-1
  const map=atlas(p,go),labels=['第三人称','第一人称','无人机'],storage='kaili-walk-10'
  function toast(msg){clearTimeout(tm);$('#toast').textContent=msg;show('#toast',true);tm=setTimeout(()=>show('#toast',false),2200)}
- function reset(){velocity.x=velocity.y=velocity.z=0;fingers.clear();keys={};hold=null;joy=[0,0];stickId=null;up=0;touchRun=false;$('#stick span').style.transform=''}
+ function reset(){velocity.x=velocity.y=velocity.z=0;fingers.clear();keys={};joy=[0,0];stickId=null;up=0;touchRun=false;$('#stick span').style.transform=''}
  // Mouse look also works over the canvas when the browser denies pointer lock.
- let takeoff=null,target=null,selecting=false,down=false,previousPitch=0,zoomFov=62,nearby=-1,firstFov=68
+ let takeoff=null,target=null,selecting=false,down=false,previousPitch=0,zoomFov=62,firstFov=68
  const velocity={x:0,y:0,z:0}
  const fingers=new Map()
  const settings=$('#sense')
@@ -34,7 +41,7 @@ export function roam(review){
   try{localStorage.setItem(storage+'-sensitivity',settings.value)}catch{}
  }
  settings.oninput()
- let looking=false,lastInput='',lastTurn=-10,releasedAt=-1000
+ let looking=false,lastInput='',releasedAt=-1000
  const canLook=()=>mode==='walk'&&!lock&&!photo
  const captured=()=>document.pointerLockElement===view
  addEventListener('pointerdown',e=>{
@@ -77,7 +84,6 @@ export function roam(review){
   if(down&&dy)down=false
   if(!down)p.pitch=clamp(p.pitch-dy*f*(takeoff ? .55 : .875),takeoff ? -1.57078 : -.84,takeoff ? 1.35 : photo ? 1.37 : angle===1 ? .96 : .51)
   if(takeoff&&$('#gimbal span').textContent==='恢复平视'&&!down)updateAir()
-  lastTurn=clock
  }
  view.addEventListener('mousemove',e=>{
   if(looking&&canLook()&&captured())turnBy(e.movementX,e.movementY)
@@ -86,7 +92,7 @@ export function roam(review){
  function panel(id,title){
   if(selecting){selecting=false;updateAir()}
   mouseLook(false);reset();lock=true;show('#shade',true);$('#heading').textContent=title
-  for(let k of ['atlas','settings','help','options'])show('#'+k,k===id)
+  for(let k of ['atlas','settings','help','options','version'])show('#'+k,k===id)
   if(id==='atlas')map.open()
   $('#shade article').scrollTop=0
   if(id==='help')show('#toHome',mode!=='home')
@@ -107,30 +113,24 @@ export function roam(review){
   }catch{}
   return false
  }
- function weather(){climate(p.day,p.sky,p.season)}
+ function weather(){climate(p.day,p.sky,p.season,env.opt.minutes)}
+ const env=environment(p,storage,weather,save)
  function config(dress=false){
-  panel('settings',dress?'选择装扮':'时间与天气')
+  panel('settings',dress?'选择角色':'环境与音乐')
   const root=$('#settings');root.replaceChildren()
-  function row(name,key,opts){
-   const line=document.createElement('div');line.className='choice';line.innerHTML='<b>'+name+'</b>'
-   opts.forEach((v,i)=>{
-    let b=document.createElement('button')
-    b.textContent=v;b.classList.toggle('sel',i===(key==='quality'?quality:p[key]))
-    b.onclick=()=>{
-     if(key==='quality')setQuality(i)
-     else if(key==='style'){p.style=i;try{localStorage.setItem(storage+'-style',String(i))}catch{}}
-     else{p[key]=i;weather()}
-     save()
-     if(dress){if(angle===1)kind(0);close();toast(v);return}
-     for(let el of line.querySelectorAll('button'))el.classList.toggle('sel',el===b)
-    }
-    line.append(b)
-   });root.append(line)
-  }
-  if(dress)row('服装','style',['暖橙','湖绿','珊瑚','靛蓝'])
-  else{
-   row('时段','day',['日光','黄昏','夜晚']);row('天气','sky',['晴朗','小雨','飘雪']);row('季节','season',['夏','秋','冬','春']);row('画质','quality',['流畅','均衡','精细'])
-  }
+  if(!dress){env.open(root);return}
+  const line=document.createElement('div');line.className='roles'
+  outfits.forEach((label,i)=>{
+   const b=document.createElement('button'),img=new Image()
+   img.src=images[i];img.alt='';b.append(img,label);b.classList.toggle('sel',i===p.style)
+   b.onclick=()=>{
+    p.style=i;try{localStorage.setItem(storage+'-style',String(i))}catch{}
+    if(angle===1)kind(0)
+    renderProfile();save();close();toast('当前角色 · '+label)
+   }
+   line.append(b)
+  })
+  root.append(line)
  }
  document.querySelectorAll('.help').forEach(b=>b.onclick=()=>panel('help','漫游指南'))
  document.querySelectorAll('.dress').forEach(b=>b.onclick=()=>config(true))
@@ -139,17 +139,14 @@ export function roam(review){
  $('#resume').onclick=close
  $('#weatherBtn').onclick=()=>config()
  $('#gateBtn').onclick=()=>go(0)
- $('#terrainBtn').onclick=()=>inspect(9)
- $('#tourBtn').onclick=()=>inspect(7)
  function kind(k){
   angle=k
   const air=k===2
   $('#mode span').textContent=labels[k]
-  show('#onFoot',!air);show('#inAir',air);show('#lift',air);show('#aim',air)
+  show('#area',!air);show('#altitude',air);show('#onFoot',!air);show('#inAir',air);show('#lift',air);show('#aim',air)
   $('#run').textContent=air?'加速':'奔跑'
   $('#keyTips').textContent=air?'WASD 平移　 E 升 / Q 降　 F 俯拍　 P 快拍':'WASD 移动　 Shift 奔跑　 M 地图　 H 帮助'
   p.pitch=air?-.58:k===1?0:-.13
-  refreshNearby()
  }
  function updateAir(){
   $('#gimbal span').textContent=down?'恢复平视':'垂直俯拍'
@@ -162,10 +159,10 @@ export function roam(review){
   $('#aim').classList.toggle('tracked',!!target)
  }
  function flight(){
-  reset();stop();selecting=false;target=null;down=false;zoomFov=62
+  reset();selecting=false;target=null;down=false;zoomFov=62
   if(takeoff){
    const {pos,mode}=takeoff;takeoff=null
-   kind(mode);Object.assign(p,pos);refreshNearby();toast('已返回起飞点')
+   kind(mode);Object.assign(p,pos);toast('已返回起飞点')
   }else{
    const {x,y,z,pitch,yaw}=p
    takeoff={pos:{x,y,z,pitch,yaw},mode:angle}
@@ -201,32 +198,14 @@ export function roam(review){
  $('#flight').onclick=$('#land').onclick=flight
  $('#camTrack').onclick=$('#track').onclick=tracking
  $('#gimbal').onclick=$('#camTop').onclick=gimbal
- // Each map location opens its matching campus view.
- const viewpoints=[10,17,29,2,6,8,7,12,3,13,14,4,5,8,15,16,18,19,20,21,22,23,24,25,26,27]
- function refreshNearby(){
-  let best=18,next=-1
-  if(angle!==2&&auto<0)places.forEach(([,,x,z],i)=>{
-   const dist=hypot(x-p.x,z-p.z)
-   if(dist<best){best=dist;next=i}
-  })
-  if(nearby===next)return
-  nearby=next
-  show('#nearby',nearby>=0)
-  if(nearby>=0)$('#nearby span').textContent='查看'+places[nearby][0]
- }
- $('#nearby').onclick=()=>{if(nearby>=0)inspect(viewpoints[nearby])}
- function stop(){
-  auto=-1;$('#auto').textContent='沿主路漫游';$('#auto').classList.remove('on')
- }
  function place(i){
   const [name,,x,z,a,b]=places[i]
   Object.assign(p,safe(x,z));p.yaw=atan2(b-p.z,a-p.x);p.pitch=i===0?.074:i===10?.155:i===8?.19:i===3?.035:i===5?.26:i===4?-.06:.1
-  refreshNearby()
   map.radar();return name
  }
- function go(i){close();if(takeoff)flight();stop();toast('已到达　'+place(i));save()}
+ function go(i){close();if(takeoff)flight();toast('已到达　'+place(i));save()}
  function walk(fresh=false,grab=true){
-  close();review.exit();mode=document.body.dataset.mode='walk';stop();kind(0)
+  close();overview.exit();mode=document.body.dataset.mode='walk';kind(0)
   if(fresh)place(0)
   if(blocked(p.x,p.z))Object.assign(p,safe(p.x,p.z))
   resize();weather();save()
@@ -234,53 +213,59 @@ export function roam(review){
  }
  function home(){
   if(takeoff)flight()
-  mouseLook(false);save();stop();close();review.exit();mode=document.body.dataset.mode='home';resize()
+  mouseLook(false);save();close();overview.exit();mode=document.body.dataset.mode='home';resize()
   const has=restore()
   if(!has)place(0)
   try{let n=+localStorage.getItem(storage+'-style');if(crew[n])p.style=n}catch{}
-  $('#start span').textContent=has?'继续漫游':'开始漫游';show('#walkGate',has)
-  climate(0,0,0)
+  renderProfile();$('#start span').textContent=has?'继续漫游':'单人漫游';show('#walkGate',has)
+  env.load(has)
  }
- let before='home'
- function inspect(index=1){
+ function terrain(){
   if(takeoff)flight()
-  mouseLook(false);before=mode;save();close();stop();mode=document.body.dataset.mode='review'
+  mouseLook(false);save();close();mode=document.body.dataset.mode='terrain'
   for(let s of crew)s.group.visible=false
-  mood(0,clock,0,false);view.style.filter='';review.enter(index)
+  mood(0,clock,0,false);view.style.filter='';overview.enter()
  }
- function reviewMap(){
-  walk(false,false);$('#mini').click()
- }
- $('#visitHere').addEventListener('openmap',reviewMap)
- $('#visitHere').onclick=()=>{
-  const id=review.index
-  const i=({28:1,32:14,33:14,34:14,35:14})[id]??viewpoints.indexOf(id)
-  if(i<0){reviewMap();return}
-  walk();go(i)
- }
- $('#visit').onclick=()=>inspect(7)
- $('#bird').onclick=()=>inspect(9)
- $('#tour').onclick=$('#helpReview').onclick=()=>inspect(7)
- $('#back').onclick=()=>{
-  if(before==='home'){home();return}
+ function leaveTerrain(openMap){
   const pitch=p.pitch,k=angle
-  walk();kind(k);p.pitch=pitch
+  walk(false,!openMap);kind(k);p.pitch=pitch
+  if(openMap)$('#mini').click()
  }
+ $('#bird').onclick=$('#terrainBtn').onclick=terrain
+ $('#back').onclick=()=>leaveTerrain(false)
+ $('#vmap').onclick=()=>leaveTerrain(true)
  $('#start').onclick=()=>walk();$('#walkGate').onclick=()=>walk(true)
  $('#quit').onclick=$('#house').onclick=$('#toHome').onclick=home
  $('#mode').onclick=()=>{if(!takeoff)kind(1-angle)}
- $('#auto').onclick=()=>{
-  if(auto>=0){stop();return}
-  place(0);auto=0;$('#auto').classList.add('on');$('#auto').textContent='停止漫游';toast('校门出发　·　移动即可接管')
- }
  const ratios=[['原画幅',0],['1:1',1],['4:3',4/3],['16:9',16/9],['3:4',3/4],['9:16',9/16]]
  let ratio=0
  function crop(){
   const r=ratios[ratio][1]||innerWidth/innerHeight
   Object.assign($('#crop').style,{width:Math.min(innerWidth,innerHeight*r)+'px',height:Math.min(innerHeight,innerWidth/r)+'px'})
-  $('#ratio').textContent=ratios[ratio][0]
+  $('#aspectName').textContent=ratios[ratio][0]
+  $('#dimensions').textContent=Math.round(2400*Math.min(r,1))+' × '+Math.round(2400/Math.max(r,1))
+  $('#aspect').value=ratio
  }
- $('#ratio').onclick=()=>{ratio=(ratio+1)%ratios.length;crop()}
+ const tabs=['focal','ratio','exposure'],dials=['lens','aspect','ev']
+ let tab=0
+ function setTab(i){
+  tab=i
+  tabs.forEach((id,j)=>{$('#'+id).classList.toggle('active',i===j);show('#'+dials[j],i===j)})
+  const stops=$('#stops')
+  stops.replaceChildren()
+  const options=[[18,24,35,50,70,85,100],ratios.map(x=>x[0]),[-2,-1,-.5,0,.5,1,2]][i]
+  options.forEach((v,k)=>{
+   const b=document.createElement('button')
+   b.textContent=v
+   b.onclick=()=>{const dial=$('#'+dials[i]);dial.value=i===1?k:v;dial.oninput()}
+   stops.append(b)
+  })
+ }
+ tabs.forEach((id,i)=>$('#'+id).onclick=()=>setTab(i))
+ $('#aspect').oninput=()=>{ratio=+$('#aspect').value;crop()}
+ for(const [id,dir] of [['less',-1],['more',1]])$('#'+id).onclick=()=>{
+  const dial=$('#'+dials[tab]);dial.stepUp(dir);dial.oninput()
+ }
  $('#gridToggle').onclick=()=>$('.grid').hidden=!$('.grid').hidden
  $('#camReset').onclick=()=>{ratio=0;$('#lens').value=24;$('#ev').value=0;meter();crop()}
  function meter(){
@@ -288,11 +273,12 @@ export function roam(review){
   view.style.filter=photo?'brightness('+2**(+$('#ev').value)+')':''
  }
  function shoot(v){
-  mouseLook(false);reset();stop();photo=v;show('#hud',!v);show('#shoot',v);show('#hideMe',angle===0)
+  mouseLook(false);reset();photo=v;show('#hud',!v);show('#shoot',v);show('#hideMe',angle===0)
   selecting=false;updateAir();show('#camTrack',angle===2);show('#camTop',angle===2);show('#aim',!v&&angle===2);crop()
+  if(v){setTab(0);$('#source').textContent='PRO · '+labels[angle]}
   hero=true;$('#hideMe').textContent='隐藏角色';meter()
  }
- $('#camera').onclick=()=>shoot(true);$('#cancel').onclick=()=>shoot(false)
+ $('#proFlight').onclick=$('#camera').onclick=()=>shoot(true);$('#cancel').onclick=()=>shoot(false)
  $('#lens').oninput=$('#ev').oninput=meter
  $('#hideMe').onclick=()=>{hero=!hero;$('#hideMe').textContent=hero?'隐藏角色':'显示角色'}
  function snap(){
@@ -313,7 +299,7 @@ export function roam(review){
  }
  $('#shutter').onclick=snap
  addEventListener('keydown',e=>{
-  if(mode==='review')return
+  if(mode==='terrain')return
   const k=e.code
   if(k==='Escape'&&(e.repeat||performance.now()-releasedAt<220))return
   if(k==='Escape'&&selecting){tracking();return}
@@ -329,6 +315,7 @@ export function roam(review){
   if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(k))return
   keys[k]=1;if(e.repeat)return
   if(mode==='home'){
+   if(k==='ArrowLeft'||k==='ArrowRight')switchStage(k==='ArrowLeft'?-1:1)
    if(k==='Enter'){lastInput='';walk()}
    if(k==='KeyR')config(true)
    if(k==='Escape'||k==='KeyH')panel('help','漫游指南')
@@ -350,21 +337,17 @@ export function roam(review){
   if(k==='KeyB')flight()
   if(k==='KeyF')gimbal()
   if(k==='KeyL')tracking()
-  if((k==='KeyE'||k==='KeyI')&&!takeoff)$('#nearby').click()
   if(k==='KeyC')$('#mode').click()
   if(k==='KeyM')$('#mini').click()
   if(k==='KeyO')shoot(true)
   if(k==='KeyR'&&!takeoff)config(true)
   if(k==='KeyT')config()
   if(k==='KeyH')panel('help','漫游指南')
-  if(k==='KeyG')inspect(9)
-  if(k==='KeyV')inspect(7)
-  if(k==='KeyX')inspect(10)
-  if(k==='KeyJ')inspect(30)
+  if(k==='KeyG')terrain()
  })
  addEventListener('keyup',e=>keys[e.code]=0)
  addEventListener('blur',()=>{mouseLook(false);reset();save()});addEventListener('pagehide',save)
- addEventListener('resize',()=>{if(mode!=='review')resize();if(photo)crop()})
+ addEventListener('resize',()=>{if(mode!=='terrain')resize();if(photo)crop()})
  function zoom(step){
   if(photo){$('#lens').value=+$('#lens').value-step*3;meter()}
   else if(takeoff)zoomFov=clamp(zoomFov+step*3.5,23,86)
@@ -387,7 +370,7 @@ export function roam(review){
   }
   if(fingers.size>=2)return
   view.setPointerCapture(e.pointerId)
-  hold=[e.clientX,e.clientY,e.pointerId];fingers.set(e.pointerId,hold)
+  fingers.set(e.pointerId,[e.clientX,e.clientY])
  }
  view.onpointermove=e=>{
   if(e.pointerType==='mouse'&&looking&&canLook()&&!captured()){
@@ -400,7 +383,7 @@ export function roam(review){
   point[0]=e.clientX;point[1]=e.clientY
   if(two)zoom((before-span())/12)
  }
- view.onlostpointercapture=e=>{fingers.delete(e.pointerId);hold=fingers.values().next().value||null}
+ view.onlostpointercapture=e=>{fingers.delete(e.pointerId)}
  view.onwheel=e=>{
   if(mode!=='walk'||lock)return
   e.preventDefault();zoom(clamp(e.deltaY*(e.deltaMode?16:1)/100,-5,5))
@@ -425,18 +408,6 @@ export function roam(review){
   const fast=key('ShiftLeft')||key('ShiftRight')||touchRun
   const height=droneY-p.y
   const v=angle===2?(fast?94*clamp(height/150,1,2.4):12*clamp(height/220,1,1.65)):(fast?10.6:4.45),m=hypot(a,b)
-  if(m>.08&&auto>=0)stop()
-  if(auto>=0){
-   const rate=fast?13:5.7
-   auto=Math.min(length,auto+dt*rate)
-   let [x,z]=trace(auto),[u,w]=trace(auto+6)
-   Object.assign(p,{x,z,y:ground(x,z)+.2})
-   let turn=atan2(w-z,u-x)-p.yaw
-   if(!hold&&clock-lastTurn>.85){p.yaw+=atan2(sin(turn),cos(turn))*Math.min(1,dt*6);p.pitch=lerp(p.pitch,-.14,dt*2)}
-   if(auto>=length){stop();p.yaw=-PI/2;p.pitch=-.09;toast('已到达第三教学楼')}
-   else $('#auto').textContent='停止漫游　'+Math.round(length-auto)+' m'
-   return rate
-  }
   let step=v*dt/Math.max(m,1),dx=(cos(yaw)*a-sin(yaw)*b)*step,dz=(sin(yaw)*a+cos(yaw)*b)*step
   const x=p.x,z=p.z
   if(angle===2){
@@ -458,10 +429,14 @@ export function roam(review){
   const actor=crew[p.style],obj=actor.group
   for(let s of crew)s.group.visible=false
   let fov=angle===0?57:firstFov
-  if(mode==='home'){
+  if(mode==='home'&&stage!==0){
+   const [,x,y,z,a,b,c,f]=stages[stage]
+   camera.position.set(x,y,z);camera.lookAt(a,b,c)
+   fov=innerWidth<innerHeight?f+6:f
+  }else if(mode==='home'){
    obj.visible=true
    const portrait=innerWidth/innerHeight<.9
-   const [x,z]=approach(portrait?0:-.68,portrait?11:13.5)
+   const [x,z]=approach(portrait?1.12:-.68,portrait?11:13.5)
    const [u,v]=approach(portrait?0:-.9,portrait?17.5:18.5)
    const [a,b]=approach(portrait?0:-6.6,0)
    obj.position.set(x,ground(x,z)+.19,z);obj.rotation.y=atan2(x-u,z-v)
@@ -497,22 +472,25 @@ export function roam(review){
    camera.lookAt(x+dx*cos(pitch)*3,eye+sin(pitch)*3,z+dz*cos(pitch)*3)
    if(photo)fov=2*Math.atan(18/(+$('#lens').value*Math.max(1,camera.aspect)))*180/PI
    if(clock-lastRadar>.1){
-    map.radar();refreshNearby();lastRadar=clock
-    if(takeoff)$('#altitude').textContent='离地 '+Math.round(droneY-p.y)+' m'
+    map.radar();lastRadar=clock
+    if(takeoff){
+     const heading=(Math.round(p.yaw*180/PI+90)%360+360)%360
+     const d=Math.round(hypot(p.x-takeoff.pos.x,p.z-takeoff.pos.z))
+     $('#altitude').textContent=heading+'°　离地 '+Math.round(droneY-p.y)+' m　距起点 '+d+' m'
+    }
    }
    if(clock-lastSave>2){save();lastSave=clock}
   }
   camera.fov=fov;camera.near=angle===2&&mode==='walk'?.47:.08;camera.updateProjectionMatrix()
-  uni.t.value=clock;animateDetails(clock);mood(dt,clock,mode==='home'?0:p.sky)
+  uni.t.value=clock;animateDetails(clock);mood(dt,clock,p.sky)
   renderer.render(scene,camera);$('#loading').hidden=true
  }
  function frame(t){
   requestAnimationFrame(frame)
-  if(document.hidden||mode==='review'||window.freeze){prev=t;return}
+  if(document.hidden||mode==='terrain'||window.freeze){prev=t;return}
   if(t-prev<(soft?42:15))return
-  const dt=clamp((t-prev)/1000,0,.12);prev=t;clock+=dt;pose(dt)
+  const dt=clamp((t-prev)/1000,0,.12);prev=t;clock+=dt;if(!lock&&mode==='walk')env.tick(dt);pose(dt)
  }
  home()
- if(/^#\d+$/.test(location.hash))inspect(clamp(+location.hash.slice(1)-1,0,61))
  requestAnimationFrame(frame)
 }

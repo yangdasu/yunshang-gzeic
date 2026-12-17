@@ -36,11 +36,11 @@ export function atlas(player,go){
  }
  function list(){
   $('#places').replaceChildren();$('#dots').replaceChildren()
-  const q=$('#query').value.trim().replace(/号楼|号宿舍/g,'栋').replace(/主楼/,'教学楼')
-  const rows=places.map((row,i)=>({row,i})).filter(({row:[name,cat]})=>(!filter||cat===filter-1)&&(name.includes(q)||name.replace('第','').replace(/一|二|三|四/g,k=>String(1+'一二三四'.indexOf(k))).includes(q)||name==='双亭曲桥'&&/池|塘|亭|桥/.test(q)))
+  const q=$('#query').value.trim().replace(/^第?一二食堂$/,'第一二食堂').replace(/号楼|号宿舍/g,'栋').replace(/主楼/,'教学楼')
+  const rows=places.map((row,i)=>({row,i})).filter(({row:[name,cat],i})=>(!filter||cat===filter-1)&&((/^\d+$/.test(q)&&Number(q)===i+1)||name.includes(q)||name.replace('第','').replace(/一|二|三|四/g,k=>String(1+'一二三四'.indexOf(k))).includes(q)||name==='双亭曲桥'&&/池|塘|亭|桥/.test(q)))
   for(let {row:[name,cat,x,z],i} of rows){
    const b=document.createElement('button'),dot=document.createElement('button')
-   b.innerHTML=name+'<span>'+Math.round(hypot(x-player.x,z-player.z))+' m　前往 →</span>'
+   b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b>'+name+'<span>'+Math.round(hypot(x-player.x,z-player.z))+' m　前往 →</span>'
    dot.textContent=name;dot.dataset.i=i;dot.onclick=b.onclick=()=>{if(!tilt)go(i)}
    $('#places').append(b);$('#dots').append(dot)
   }

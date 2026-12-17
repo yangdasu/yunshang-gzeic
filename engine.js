@@ -146,7 +146,7 @@ function initSky(){
  sky.onBeforeRender=(r,s,c)=>{sky.position.copy(c.position);sky.updateMatrixWorld(true)}
  setQuality(quality);climate(0,0,0)
 }
-export function climate(time,weather,season){
+export function climate(time,weather,season,minutes){
  const e=+(time===1),n=+(time===2),w=+(weather===1),s=+(weather===2)
  uni.evening.value=e;uni.dark.value=n;uni.wet.value=w+s*.7;uni.autumn.value=+(season===1);uni.spring.value=+(season===3);uni.frost.value=s||+(season===2)
  sun.color.set([0xfff0dd,0xffba76,0x97b6ff][time]);sun.intensity=[2.6,2.82,.55][time]*(1-.74*w-.55*s)
@@ -154,6 +154,22 @@ export function climate(time,weather,season){
  hemi.color.set([0xd5efff,0xfcdbe8,0x97baf2][time]);hemi.groundColor.set(n?0x8472aa:0xe1d2be);hemi.intensity=[1.46,1.32,.61][time]*(1-w*.2)
  scene.fog.color.set([0xc1dfea,0xffc591,0x22375b][time]);if(w||s)scene.fog.color.lerp(col(n?0x384058:0xaabdc9),.85)
  scene.fog.density=.00143+n*.0007+(.0021*w+.0028*s)
+ if(Number.isFinite(minutes)){
+  const m=minutes
+  const sunset=m<720?1-smooth(365,470,m):smooth(980,1120,m)
+  const night=m<720?1-smooth(300,380,m):smooth(1120,1240,m)
+  uni.evening.value=sunset;uni.dark.value=night
+  const mix=(a,b,c)=>lerp(lerp(a,b,sunset),c,night)
+  const tint=(a,b,c)=>col(a).lerp(col(b),sunset).lerp(col(c),night)
+  sun.color.copy(tint(0xfff0dd,0xffba76,0x97b6ff))
+  sun.intensity=mix(2.6,2.82,.55)*(1-.74*w-.55*s)
+  hemi.color.copy(tint(0xd5efff,0xfcdbe8,0x97baf2))
+  hemi.intensity=mix(1.46,1.32,.61)*(1-w*.2)
+  scene.fog.color.copy(tint(0xc1dfea,0xffc591,0x22375b))
+  if(w||s)scene.fog.color.lerp(col(night>.5?0x384058:0xaabdc9),.85)
+  scene.fog.density=.00143+night*.0007+.0021*w+.0028*s
+  sun.position.set(465,mix(520,241,462),mix(326,214,-286))
+ }
  renderer.shadowMap.needsUpdate=true
 }
 // Static geometry is batched by finish. Coordinates are in metres, with the pitch at the origin.

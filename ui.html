@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#153541"><title>云上GZEIC · 贵州电子信息职业技术学院三维校园</title><style>/*CSS*/</style></head>
+<body data-mode="home">
+<canvas id="view" aria-label="凯里校区三维模型"></canvas>
+<div id="review"><div id="pins"></div><header>
+ <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M3 30L14 16L19 23L28 10L42 30M11 30L15 25L19 30L28 18L36 30M6 35Q12 32 21 35T39 35M11 40Q16 38 22 40T34 40"/><circle cx="11" cy="10" r="3"/></svg>
+ <div><b>贵州电子信息职业技术学院</b><small>云上GZEIC　/　凯里校区　·　第十版</small></div></div>
+ <div class="row"><button id="back" class="glass">返回</button><button id="trees" class="glass" aria-pressed="true" title="切换树冠 G">隐藏树冠</button><button id="labels" aria-pressed="true" class="glass" title="显示或隐藏楼名 L">楼名</button><button id="light" aria-label="切换至黄昏" class="glass" title="切换日光与黄昏"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12l2 2M4 20l2-2M18 6l2-2"/></svg><span>日光</span></button>
+ <button id="hide" title="隐藏界面 H" class="glass" aria-label="隐藏界面"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="2.3"/></svg></button></div>
+</header>
+<footer>
+<div class="caption"><div><strong id="number">01</strong><i></i><span id="place">全校鸟瞰</span></div><small id="tip">拖动旋转　滚轮缩放　右键平移　WASD 移动　Q / E 升降</small></div>
+<div class="row glass bar"><button id="prev" aria-label="上一处"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><nav></nav><button id="next" aria-label="下一处"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+</footer>
+</div>
+<section id="home">
+ <div class="mast"><div class="emblem"><svg viewBox="0 0 48 48"><path d="M4 35 19 13l7 10 6-8 12 20M12 35l7-10 7 10m0-1 6-9 6 9M6 40q8-3 18 0t18 0"/><circle cx="29" cy="8" r="3"/></svg>贵州电子信息职业技术学院</div><button class="disc help" title="操作说明" aria-label="操作说明">?</button></div>
+ <div class="welcome"><div class="eyebrow">贵 州　·　凯 里</div><h1>云上<span>GZEIC</span></h1><div class="sub">贵州电子信息职业技术学院三维校园</div>
+ <div class="starts"><button id="start" class="sunny"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8Z" fill="currentColor"/></svg><span>开始漫游</span></button><button id="visit" class="disc">逐栋巡览</button></div>
+ <button id="walkGate" hidden>从校门重新出发　↗</button></div>
+ <div class="signature">KAILI CAMPUS　 /　 10</div><button class="disc dress" id="homeDress">换装</button>
+</section>
+<section id="walk">
+ <div id="hud">
+  <div class="where"><button id="house" class="disc" aria-label="返回首页" title="返回首页"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg></button><div><small>云上GZEIC　/　凯里校区</small><strong id="area">校门</strong></div></div>
+  <div class="tools"><button class="disc" id="mode">第三人称</button><button class="disc" id="env" title="时间和天气" aria-label="时间和天气"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button><button class="disc" id="camera" title="拍照 O" aria-label="拍照"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="disc help" title="菜单" aria-label="菜单"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div>
+  <button id="mini" aria-label="校园地图"><canvas id="radar" width="384" height="384"></canvas><span>地图　M</span></button>
+  <div class="guide"><button class="disc" id="auto">沿主路漫游</button><button class="disc" id="bird">校园巡览</button></div>
+  <div id="hints">WASD 移动　 ·　 <span id="lookHint">移动鼠标转向　 ·　 Esc 释放鼠标</span>　 ·　 Shift 加速　 ·　 C 视角　 ·　 M 地图</div>
+  <div id="stick"><span></span></div><button id="run" class="disc">加速</button><div id="lift" hidden><button class="disc">↑</button><button class="disc">↓</button></div>
+ </div>
+ <div id="shoot" hidden><div class="grid"></div><div class="film"><button class="disc" id="cancel">返回</button><label>焦距 <input id="lens" type="range" min="18" max="100" value="24"><span id="mm"></span></label><label>曝光 <input id="ev" type="range" min="-1.5" max="1.5" step=".1" value="0"><span id="val"></span></label><button class="disc" id="hideMe">隐藏角色</button><button id="shutter" title="保存照片" aria-label="保存照片"></button></div></div>
+</section>
+<div id="shade" hidden>
+ <article><div class="head"><strong id="heading"></strong><button id="close" aria-label="关闭">×</button></div>
+ <div id="atlas" hidden><div id="mapFrame"><div id="sheet"><img id="base" draggable="false"><div id="dots"></div><i id="here"></i></div><div id="zoom"><button>−</button><button>全图</button><button>＋</button></div></div>
+ <div class="side"><input id="query" type="search" autocomplete="off" placeholder="搜索楼名、宿舍或球场"><div id="filters"></div><div id="places"></div></div></div>
+ <div id="settings" hidden></div>
+ <div id="help" hidden><p>按住 WASD 或方向键移动，移动鼠标即可环顾四周。按 Esc 释放鼠标，点击场景恢复转向。按住 Shift 加速，滚轮调节跟随距离。手机用左侧摇杆移动，右侧滑动转向。</p><p>C 切换第一人称、无人机与第三人称。无人机用 Q 降低、E 升高。按 M 打开地图并选择地点，G 俯瞰全校，J 查看路口，O 拍照，R 换装，T 切换时间，Esc 关闭面板。</p><p>选择「沿主路漫游」会从校门出发，经家属区、双塘和操场到第三教学楼。手动移动即可接管。</p><div class="actions"><button class="dress">更换装扮</button><button id="helpReview">模型巡览</button><button id="toHome">返回首页</button></div></div>
+ </article>
+</div>
+<div id="toast" hidden></div>
+
+<div id="loading"><strong>云上GZEIC</strong><p>正在加载凯里校区模型</p></div>
+<script>
+function fail(){document.querySelector('#loading').hidden=false;document.querySelector('#loading p').textContent='未能启动三维场景，请用开启硬件加速的 Chrome 或 Edge 重新打开。'}
+window.addEventListener('error',()=>{if(!document.querySelector('#loading').hidden)fail()});window.addEventListener('unhandledrejection',()=>{if(!document.querySelector('#loading').hidden)fail()})
+</script>
+<script>/*GAME*/</script><!-- /*CREDIT*/ --></body></html>
+

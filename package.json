@@ -1,0 +1,14 @@
+{
+  "name": "kaili-walk",
+  "version": "10.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "three": "0.171.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.2"
+  }
+}

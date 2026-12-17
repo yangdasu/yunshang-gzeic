@@ -69,7 +69,12 @@ export function terrainView(){
   camera.top=(innerHeight-76)*unit/2;camera.bottom=camera.top-innerHeight*unit
   update()
  }
- function reset(){x=160;y=0;z=-100;zoom=1;yaw=tilt=0;update()}
+ // Calibrated against the campus screenshot using the roof label positions.
+ function reset(){
+  x=84.75;y=8;z=-127.04;yaw=.36923;tilt=1.07818
+  zoom=Math.min(1.516,innerWidth*unit/706)
+  update()
+ }
  function rotate(dx,dy){
   if(!tilt)y=ground(x,z)
   yaw=(yaw+dx)%(2*Math.PI)
@@ -136,7 +141,7 @@ export function terrainView(){
   else if(['Digit0','Numpad0'].includes(e.code))reset()
  })
  return {
-  enter(){active=true;setLabels(true);climate(0,0,0);scene.fog.density=.00015;reset();fit()},
+  enter(){active=true;setLabels(true);climate(0,0,0);scene.fog.density=.00015;fit();reset()},
   exit(){active=false;layer.hidden=true;touches.clear();cancelAnimationFrame(pending);pending=0}
  }
 }

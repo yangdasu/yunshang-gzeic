@@ -4,9 +4,69 @@ import {scene,camera,renderer,uni,mats,textures,V,col,clamp,smooth,lerp,rand,pic
 
 import {elevation} from './surface.js'
 export const school='贵州电子信息职业技术学院'
+// The west staircase starts beyond the pavement of the north-south road.
+// Both flights share their tread heights with the walking surface.
+const stairRuns=[[-58,-48,4.51,7.21],[-46,-36,7.21,9.91]]
+const treadCount=17
+function stairLevel(x,stepped){
+ for(const [a,b,low,high] of stairRuns){
+  if(x<a)return low
+  if(x<b){
+   const t=(x-a)/(b-a)
+   return lerp(low,high,stepped?(Math.floor(t*treadCount)+1)/treadCount:t)
+  }
+ }
+ return stairRuns[1][3]
+}
+export function dormStep(x,z){
+ if(x< -59.5||x> -35||abs(z+99)>1.8)return null
+ return stairLevel(x,true)+.022
+}
+function dormStair(){
+ const stone=0xcac7ba,metal=0x395761
+ function slab(a,b,h,edge=false){
+  box((a+b)/2,h-.76,-99,b-a,.76,3.6,stone,'wall')
+  if(edge)box(a+.049,h+.002,-99,.074,.006,3.51,0x878880)
+ }
+ slab(-59.55,-58,4.51);slab(-48,-46,7.21);slab(-36,-35,9.91)
+ for(const [a,b,low,high] of stairRuns){
+  const step=(b-a)/treadCount
+  for(let i=0;i<treadCount;i++){
+   const left=a+i*step
+   slab(left,left+step,stairLevel(left+step*.5,true),true)
+  }
+ }
+ // Closed rectangular rails have a visible side face even at eye level.
+ for(const side of [-1,1]){
+  const z=-99+side*1.64
+  for(const [a,b] of [[-58.6,-58],[-58,-48],[-48,-46],[-46,-36],[-36,-35.4]]){
+   const n=Math.ceil((b-a)/1.55)
+   for(let j=0;j<n;j++){
+    let x=lerp(a,b,j/n),h=stairLevel(x,false)
+    pole(x,h-.06,z,.042,1.17,metal)
+   }
+   for(const h of [.59,1.1]){
+    let u=stairLevel(a,false)+h,v=stairLevel(b,false)+h
+    for(const t of [-1,1]){
+     const p=(x,y)=>[x,y,z+t*.041]
+     const face=[p(a,u-.04),p(b,v-.04),p(b,v+.04),p(a,u+.04)]
+     quad(...(t<0?face.reverse():face),metal)
+    }
+    line([a,u+.04,z],[b,v+.04,z],.082,metal)
+    line([b,v-.04,z],[a,u-.04,z],.082,metal)
+   }
+  }
+  pole(-35.4,9.86,z,.042,1.16,metal)
+  solid(-47,4.4,z,23.2,6.7,.09,false)
+ }
+}
 export function ground(x,z){
  let y=elevation(x,z)
  if(x>-260&&x<535&&z<60&&z> -340)y=levelPads(x,z,y)
+ if(x> -63&&x< -32&&abs(z+99)<4.5){
+  const f=smooth(-63,-59.5,x)*(1-smooth(-35,-32,x))*(1-smooth(2,4.5,abs(z+99)))
+  y=lerp(y,stairLevel(x,false)-.17,f)
+ }
  if(x< -46||x>40||z< -185||z> -121)return y
  const f=smooth(-46,-40,x)*smooth(-40,-34,-x)*smooth(-185,-175,z)*smooth(121,125,-z)
  return lerp(y,16.96+.0022*x+.0007*(z+154),f)
@@ -177,7 +237,7 @@ export function base(){
  [[[122,39],[122,-37],[122,-55],[110,-56],[110,-59],[110,37],[122,39]],4],
  [[trackGate,[-94,-67]],3.4],
  [[[-62,-67],[-62,-128],[-63,-136],[-70,-148],[-70,-211],[-58,-215],[-39,-215],[-35,-231]],5],
- [[[-62,-99],[24,-99],[103,-99],[108,-93]],3],
+ [[[-35,-99],[24,-99],[103,-99],[108,-93]],3],
  [[[-47,-157],[-46,-174],[-27,-190],messFork],3.6],
  [[messFork,[-44,-208],[-53,-215],[-58,-215],[-70,-211]],4],
  [[messJoin,[189,-191],[193,-187],[201,-171],[205,-158],[178,-137],[153,-113],[133,-94],[119,-86],fieldFork],5],
@@ -272,8 +332,10 @@ export function base(){
  for(let [x,z,w,d] of [[86,-154,26,18],[42,-150,13,29],[112,-7,29,94],[-110,-75,86,7],[-158,-210,38,8],[-166,-266,34,7],[-104,-147,44,10],[-99,-186,29,48],[395,-197,33,21],[-163,0,25,34],[-179,-82,34,34]]){
   path([[x,z-d/2],[x,z+d/2]],w,'pave',0xdad6ca,.086)
  }
- // Flight between the two dormitory terraces.
- for(let [x0,x1,count] of [[-61.8,-35,34],[92,107.65,31]]){
+ // Reserve the stair corridor for the vegetation pass without paving over the treads.
+ roads.push({points:[[-62,-99],[-35,-99]],w:3.6,k:'road'})
+ dormStair()
+ for(let [x0,x1,count] of [[92,107.65,31]]){
   for(let j=0;j<count;j++){
    const step=(x1-x0)/count,x=x0+(j+.5)*step,z=-99+max(0,x-103)*1.2
    let y=ground(x,z)

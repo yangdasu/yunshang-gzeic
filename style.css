@@ -35,7 +35,7 @@ article:has(#atlas:not([hidden])){width:min(1220px,97vw)}#atlas{display:grid;gri
 @media(pointer:coarse),(max-width:940px){#hints{display:none}#stick{display:grid}#run{display:flex}#mini{bottom:auto;top:90px;width:96px}#mini span{font-size:0}#mini span:before{content:'地图';font-size:11px}.film{flex-wrap:wrap;justify-content:center;width:min(96%,540px);gap:9px}.film label{order:2}.film input{width:78px}.tools{gap:5px}.disc,.disc:has(>svg:only-child){min-height:38px;height:38px;min-width:38px;font-size:12px;padding:0 10px}.disc:has(>svg:only-child){width:38px}.where small{display:none}.where strong{font-size:15px}.guide{top:70px;flex-direction:column;align-items:flex-end}.guide button{font-size:12px;min-height:33px;height:33px}#back{padding:0 7px;font-size:12px}.starts button{font-size:15px;padding:0 22px;height:50px}.where{gap:6px}}
 @media(max-width:780px){#atlas{display:flex;flex-direction:column;height:78dvh;gap:10px}#mapFrame{flex:1.17}.side{flex:1}article{padding:15px}.head{margin-bottom:10px;font-size:20px}.actions button{font-size:12px;padding:0 9px}.choice b{width:48px}.choice button{font-size:12px}.emblem{font-size:13px;gap:6px}.emblem svg{width:31px}.where strong{max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(max-aspect-ratio:4/5){.welcome{top:18%;left:0;width:100%;transform:none;text-align:center}.eyebrow,.starts{justify-content:center}.eyebrow{font-size:12px}.eyebrow:before{display:none}h1{font-size:17.6vw;margin:5px 0}.sub{font-size:min(4.05vw,21px);margin-left:0;letter-spacing:.1em}.starts{position:fixed;bottom:15%;width:100%}#walkGate{position:fixed;top:auto;bottom:9%;left:50%;transform:translateX(-50%)}#home{background:linear-gradient(#0c324e9c,transparent 49%,#0d2d3d22 68%,#102832c9)}.signature{font-size:9px;letter-spacing:2.5px}}
-@media(max-height:530px){.welcome{top:46%}h1{font-size:14vh;margin:2px 0}.sub,.eyebrow{font-size:12px}.starts{margin-top:18px}.starts button{height:39px;font-size:14px;padding:0 17px}#mini{width:69px;top:68px}#stick{width:83px;height:83px;bottom:14px}.mast{top:8px}.signature{bottom:10px}#walkGate{top:99%;font-size:11px}.film{bottom:8px}#lift{top:40%}#run{bottom:14px}}
+@media(max-height:530px){.welcome{top:46%}h1{font-size:14vh;margin:2px 0}.sub,.eyebrow{font-size:12px}.starts{margin-top:18px}.starts button{height:39px;font-size:14px;padding:0 17px}#mini{width:69px;top:68px}.mast{top:8px}.signature{bottom:10px}#walkGate{top:99%;font-size:11px}.film{bottom:8px}#lift{top:40%}#run{bottom:14px}}
 
 #shade article{width:min(530px,100%)}#shade article:has(#atlas:not([hidden])){width:min(1220px,100%)}
 #shade{grid-template-columns:minmax(0,1fr)}
@@ -72,7 +72,7 @@ article:has(#atlas:not([hidden])){width:min(1220px,97vw)}#atlas{display:grid;gri
 @media(max-height:550px){
  .guide{top:64px;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 130px)}
  #lift{bottom:60px;display:flex;gap:6px}
- #stick{bottom:14px}#run{bottom:14px}#altitude{padding:0 8px}
+ #run{bottom:14px}#altitude{padding:0 8px}
  #hints{display:none}
 }
 
@@ -192,3 +192,26 @@ article:has(#atlas:not([hidden])){width:min(1220px,97vw)}#atlas{display:grid;gri
 #vnames[aria-pressed=true]{background:#d0eee7;color:#12363b}
 @media(max-width:620px){#terrain strong{display:none}#terrain{gap:2px}#house{width:43px;height:43px}}
 @media(max-width:365px){#terrain button{min-width:32px;padding-inline:5px}#terrain #back{padding:0 5px}#terrain #vscale{min-width:47px}}
+
+.wordmark{display:flex;align-items:center;gap:clamp(12px,1.45vw,36px)}
+.wordmark .badge{width:clamp(42px,min(7vw,12dvh),175px);aspect-ratio:1;border-radius:50%;background:white;padding:2px;box-shadow:0 3px 14px #001f3552}
+#run[aria-pressed=true]{color:#102e37;background:#ffe097;font-weight:700}
+@media(max-width:520px){
+ .wordmark{gap:2.4vw}
+ .wordmark .badge{width:12vw}
+ .wordmark h1{font-size:7.1vw}
+ .wordmark small{font-size:clamp(7px,2.1vw,10px);margin-top:4px}
+}
+@media(max-width:365px){#profile span{display:none}}
+@media(pointer:coarse),(max-width:940px){#mini{top:calc(var(--gap) + 68px)}}
+@media(max-width:620px),(max-height:550px){#mini{top:calc(var(--gap) + 53px)}}
+
+/* Keep the left thumb clear of screen edges and the system gesture area. */
+@media(pointer:coarse),(max-width:940px){
+ #stick{left:max(clamp(40px,13vw,94px),calc(env(safe-area-inset-left) + 20px));bottom:max(clamp(54px,9dvh,100px),calc(env(safe-area-inset-bottom) + 32px))}
+ #altitude{bottom:max(clamp(176px,calc(9dvh + 124px),224px),calc(env(safe-area-inset-bottom) + 156px))}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #stick{width:100px;height:100px;left:max(clamp(54px,10vw,110px),calc(env(safe-area-inset-left) + 20px));bottom:max(clamp(38px,12dvh,64px),calc(env(safe-area-inset-bottom) + 20px))}
+ #altitude{bottom:14px}
+}

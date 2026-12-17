@@ -1,7 +1,7 @@
 import {diningPlans,towerCenter} from './dining.js'
 import {colliders,hit,clamp,lerp,hypot,buildings} from './engine.js'
 import {banks,walks} from './pond.js'
-import {ground,spans} from './site.js'
+import {ground,spans,dormStep} from './site.js'
 const buckets=new Map()
 function key(x,z){return Math.floor(x/16)+Math.floor(z/16)*256}
 function inside(x,z,polygon){
@@ -22,6 +22,8 @@ function near(x,z,path,width){
  return level
 }
 export function floorAt(x,z,y){
+ const stair=dormStep(x,z)
+ if(stair!==null)return stair
  const g=ground(x,z)+.192
  if(x>5.7&&x<10.31&&Math.abs(z+155.46)<6.96)return Math.max(g,x<9.27?17.63:x<9.62?17.48:x<9.96?17.34:17.2)
  if(x< -14&&x> -24&&z< -169&&z> -177){

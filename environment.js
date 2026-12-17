@@ -16,9 +16,14 @@ export function portraits(crew){
  return images
 }
 export function environment(p,storage,weather,save){
- const opt={minutes:null,rate:0,cycle:false,volume:35,music:false}
+ const opt={minutes:null,rate:0,cycle:false,volume:30,music:true}
  try{
-  Object.assign(opt,JSON.parse(localStorage.getItem(storage+'-env')||'{}'))
+  const stored=JSON.parse(localStorage.getItem(storage+'-env')||'{}')
+  // Older builds also saved the untouched 35% / off defaults with weather settings.
+  if(!stored.audioChosen&&stored.music===false&&stored.volume===35){
+   delete stored.music;delete stored.volume
+  }
+  Object.assign(opt,stored)
   if([0,1,2].includes(opt.quality))setQuality(opt.quality)
  }catch{}
  function store(){try{localStorage.setItem(storage+'-env',JSON.stringify(opt))}catch{}}
@@ -56,7 +61,10 @@ export function environment(p,storage,weather,save){
    play(score[note],1,1.35);note=(note+1)%score.length
   },333)
  }
- document.addEventListener('pointerdown',()=>{if(opt.music)sound()},{once:true})
+ function startAudio(){
+  if(opt.music&&audio?.state!=='running')sound()
+ }
+ for(const event of ['pointerdown','pointerup','keydown'])document.addEventListener(event,startAudio,{capture:true})
  function setTime(minutes){
   opt.minutes=minutes
   const day=minutes<330||minutes>=1200?2:minutes<425||minutes>=1050?1:0
@@ -92,7 +100,7 @@ export function environment(p,storage,weather,save){
   block('<label><input type="checkbox" id="music">背景音乐</label><input type="range" id="volume" aria-label="音量"><output id="level"></output>')
   for(const id of ['cycle','music']){
    const box=$('#'+id);box.checked=opt[id]
-   box.onchange=()=>{opt[id]=box.checked;store();if(id==='music')sound()}
+   box.onchange=()=>{opt[id]=box.checked;if(id==='music'){opt.audioChosen=true;sound()}store()}
   }
   $('#volume').value=opt.volume;$('#level').textContent=opt.volume+'%'
   $('#volume').oninput=e=>{opt.volume=+e.target.value;$('#level').textContent=opt.volume+'%';store();if(opt.music)sound()}

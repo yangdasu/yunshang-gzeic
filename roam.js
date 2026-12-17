@@ -26,10 +26,10 @@ export function roam(overview){
  $('#stagePrev').onclick=()=>switchStage(-1);$('#stageNext').onclick=()=>switchStage(1)
  $('#about').onclick=()=>panel('version','版本信息')
  $('#homeSettings').onclick=()=>config()
- let mode='home',angle=0,droneY=12,photo=false,hero=true,distCam=4.7,lock=false,keys={},joy=[0,0],touchRun=false,up=0,clock=0,prev=0,stickId,tm,lastSave=0,lastRadar=-1
+ let mode='home',angle=0,droneY=12,photo=false,hero=true,distCam=4.7,lock=false,keys={},joy=[0,0],touchRun=false,mouseRun=false,boost=false,up=0,clock=0,prev=0,stickId,tm,lastSave=0,lastRadar=-1
  const map=atlas(p,go),labels=['第三人称','第一人称','无人机'],storage='kaili-walk-10'
  function toast(msg){clearTimeout(tm);$('#toast').textContent=msg;show('#toast',true);tm=setTimeout(()=>show('#toast',false),2200)}
- function reset(){velocity.x=velocity.y=velocity.z=0;fingers.clear();keys={};joy=[0,0];stickId=null;up=0;touchRun=false;$('#stick span').style.transform=''}
+ function reset(){velocity.x=velocity.y=velocity.z=0;fingers.clear();keys={};mouseRun=false;speedUI();joy=[0,0];stickId=null;up=0;$('#stick span').style.transform=''}
  // Mouse look also works over the canvas when the browser denies pointer lock.
  let takeoff=null,target=null,selecting=false,down=false,previousPitch=0,zoomFov=62,firstFov=68
  const velocity={x:0,y:0,z:0}
@@ -139,13 +139,35 @@ export function roam(overview){
  $('#resume').onclick=close
  $('#weatherBtn').onclick=()=>config()
  $('#gateBtn').onclick=()=>go(0)
+ function isFast(){
+  return !!(keys.ShiftLeft||keys.ShiftRight||mouseRun||(angle===2?boost:touchRun))
+ }
+ function speedUI(){
+  const air=angle===2,fast=isFast()
+  $('#run').textContent=air?(fast?'加速中':'加速'):(fast?'奔跑中':'奔跑')
+  $('#run').setAttribute('aria-pressed',String(fast))
+  $('#keyTips').textContent=air?'WASD 平移　 '+(fast?'加速中':'按住 Shift 加速')+'　 E 升 / Q 降　 F 俯拍' :'WASD 移动　 '+(fast?'奔跑中':'按住 Shift 奔跑')+'　 M 地图　 H 帮助'
+ }
+ function toggleSpeed(){
+  if(angle===2)boost=!boost
+  else touchRun=!touchRun
+  speedUI()
+ }
+ // A second thumb on the joystick can suppress the synthetic click.
+ $('#run').addEventListener('touchstart',e=>{e.preventDefault();toggleSpeed()},{passive:false})
+ const runButton=$('#run')
+ runButton.onpointerdown=e=>{
+  if(e.pointerType!=='mouse'||e.button!==0)return
+  runButton.setPointerCapture(e.pointerId)
+  mouseRun=true;speedUI()
+ }
+ runButton.onlostpointercapture=()=>{mouseRun=false;speedUI()}
  function kind(k){
   angle=k
   const air=k===2
   $('#mode span').textContent=labels[k]
   show('#area',!air);show('#altitude',air);show('#onFoot',!air);show('#inAir',air);show('#lift',air);show('#aim',air)
-  $('#run').textContent=air?'加速':'奔跑'
-  $('#keyTips').textContent=air?'WASD 平移　 E 升 / Q 降　 F 俯拍　 P 快拍':'WASD 移动　 Shift 奔跑　 M 地图　 H 帮助'
+  speedUI()
   p.pitch=air?-.58:k===1?0:-.13
  }
  function updateAir(){
@@ -159,7 +181,7 @@ export function roam(overview){
   $('#aim').classList.toggle('tracked',!!target)
  }
  function flight(){
-  reset();selecting=false;target=null;down=false;zoomFov=62
+  reset();boost=false;selecting=false;target=null;down=false;zoomFov=62
   if(takeoff){
    const {pos,mode}=takeoff;takeoff=null
    kind(mode);Object.assign(p,pos);toast('已返回起飞点')
@@ -196,6 +218,14 @@ export function roam(overview){
   updateAir();toast('已锁定目标 · 左右移动环绕查看')
  }
  $('#flight').onclick=$('#land').onclick=flight
+ // Touch browsers may suppress the click immediately after dragging the stick.
+ for(const button of [$('#flight'),$('#land')]){
+  button.addEventListener('touchend',e=>{
+   e.preventDefault()
+   const t=e.changedTouches[0]
+   if(button.contains(document.elementFromPoint(t.clientX,t.clientY)))button.click()
+  },{passive:false})
+ }
  $('#camTrack').onclick=$('#track').onclick=tracking
  $('#gimbal').onclick=$('#camTop').onclick=gimbal
  function place(i){
@@ -212,6 +242,7 @@ export function roam(overview){
   if(grab&&(lastInput==='mouse'||(!lastInput&&matchMedia('(any-pointer: fine)').matches)))mouseLook(true)
  }
  function home(){
+  touchRun=false
   if(takeoff)flight()
   mouseLook(false);save();close();overview.exit();mode=document.body.dataset.mode='home';resize()
   const has=restore()
@@ -321,6 +352,12 @@ export function roam(overview){
    if(k==='Escape'||k==='KeyH')panel('help','漫游指南')
    return
   }
+  if(k==='ShiftLeft'||k==='ShiftRight'){
+   if(angle===2)boost=false
+   else touchRun=false
+   speedUI()
+   return
+  }
   if(k==='KeyP'){snap();return}
   if(photo){
    if(k==='Escape'||k==='KeyO')shoot(false)
@@ -345,7 +382,10 @@ export function roam(overview){
   if(k==='KeyH')panel('help','漫游指南')
   if(k==='KeyG')terrain()
  })
- addEventListener('keyup',e=>keys[e.code]=0)
+ addEventListener('keyup',e=>{
+  keys[e.code]=0
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight')speedUI()
+ })
  addEventListener('blur',()=>{mouseLook(false);reset();save()});addEventListener('pagehide',save)
  addEventListener('resize',()=>{if(mode!=='terrain')resize();if(photo)crop()})
  function zoom(step){
@@ -396,18 +436,18 @@ export function roam(overview){
   const d=Math.max(33,hypot(x,y));joy=[x/d,-y/d];$('#stick span').style.transform='translate('+x/d*29+'px,'+y/d*29+'px)'
  }
  stick.onlostpointercapture=()=>{stickId=null;joy=[0,0];$('#stick span').style.transform=''}
- for(let [i,b] of [$('#run'),...$('#lift').children].entries()){
-  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);if(i===0)touchRun=true;else up=i===1?1:-1}
-  b.onlostpointercapture=()=>{if(i===0)touchRun=false;else up=0}
+ for(let [i,b] of Array.from($('#lift').children).entries()){
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);up=i===0?1:-1}
+  b.onlostpointercapture=()=>{up=0}
  }
  function motion(dt){
   const {yaw}=p
   const key=k=>keys[k]||0
   let a=key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown')+joy[1]
   let b=key('KeyD')+key('ArrowRight')-key('KeyA')-key('ArrowLeft')+joy[0]
-  const fast=key('ShiftLeft')||key('ShiftRight')||touchRun
+  const fast=isFast()
   const height=droneY-p.y
-  const v=angle===2?(fast?94*clamp(height/150,1,2.4):12*clamp(height/220,1,1.65)):(fast?10.6:4.45),m=hypot(a,b)
+  const v=angle===2?(fast?120*clamp(height/150,1,2.4):20*clamp(height/220,1,1.65)):(fast?13.5:6.2),m=hypot(a,b)
   let step=v*dt/Math.max(m,1),dx=(cos(yaw)*a-sin(yaw)*b)*step,dz=(sin(yaw)*a+cos(yaw)*b)*step
   const x=p.x,z=p.z
   if(angle===2){
@@ -462,7 +502,8 @@ export function roam(overview){
     let reach=0
     for(let j=.15;j<=distCam;j+=.15){
      const u=x-j*dx*cos(pitch),v=z-j*dz*cos(pitch)
-     if(blocked(u,v,.1))break
+     // The windows and sill project beyond the wall across from the west stairs.
+     if(blocked(u,v,.1)||(u< -64.68&&u> -66&&v> -123.5&&v< -76.5))break
      reach=j
     }
     if(reach<1.05)obj.visible=false

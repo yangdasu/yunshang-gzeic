@@ -18,10 +18,13 @@ function onRoad(x,z,margin=.47){
   return hypot(x-a-l*t,z-b-m*t)<w/2+margin
  }))
 }
+// Include the light-weight hillside trees when spacing new canopies.
+const canopyCenters=[]
 function tree(x,z,H=rand(7.5,12),type=0,far=false,planted=false){
  if(!planted&&(x>-45&&x<36&&z>-178&&z<-124)||(x>-202&&x<-159&&z>-112&&z<-64)||(x>-204&&x<-87&&z<-258&&z>-323)||(abs(z+157)<10&&x>34&&x<124)||(x<-135&&x>-205&&z<-258&&z>-312)||abs(x+160)<6&&z<-206&&z>-269||(x>96&&x<128&&z>-58&&z<40)||(z<-187&&z>-202&&(abs(x-99)<4.8||abs(x-155)<4.8))||onRoad(x,z,z>53&&z<72?1.45:.47)||x>159&&x<225&&z>-44&&z<50||buildings.some(o=>hit(o,x,z,1.2)))return
  let h=H*.75,w=H*rand(.66,.93),y=ground(x,z),r=H*.018
  if(type===2){w*=.68;h=H*.9}
+ canopyCenters.push([x,z,w*.45])
  let tint=col(pick([0xdee8ca,0xd4e891,0xb7d2c2,0xd1d599,0xaec99c,0xe5edb4])).multiplyScalar(rand(.78,1.25))
  if(type===3)tint=col(0xfde9a2)
  if(far&&x>=-287&&x<=612&&z>=-334&&z<=139){
@@ -247,4 +250,56 @@ export function vegetation(){
   tree(x,z,rand(9,24),pick([1,2,3]),true)
  }
  for(const [x,z,h] of [[24.45,-156.87,4.43],[31.39,-151.47,4.32],[-32,-173.46,7.7],[-26.5,-175.8,4.92],[-11,-178.3,5.2],[-2,-177.5,4.87],[22,-176.25,9.6],[27,-174.6,10.2],[34,-172.7,10.6]])tree(x,z,h,1,false,true)
+ plantOpenGround()
+}
+
+function plantOpenGround(){
+ // Centre, planting radii, mature height and target count. Smaller trees near dorm windows.
+ const groves=[
+  [66,-164,15,16,8,8],[76,-136,22,15,8,10],[111,-151,14,30,10,9],
+  [123,-124,17,14,8,7],[53,-117,22,8,7,5],[157,-167,27,13,8,7],
+  [-29,-121,25,6,6.5,6],[19,-120,22,6,6.5,6],[-51,-85,7,11,7.5,4],
+  [-49,-113,6,13,8,4],[7,-94,46,3,6,8],[62,-94,34,3,6,6],
+  [135,-229,48,8,10,9],[220,-205,25,19,11,10],
+  [-194,-229,26,17,10,8],[-233,-192,22,26,10,11],
+  [-233,-70,25,22,10,10],[-245,-15,18,53,12,15],[-236,54,23,24,12,11],
+  [-194,74,34,19,11,18],[-139,83,31,10,10,9],[-73,77,34,7,9,8],
+  [179,-85,17,11,7,5],[241,-101,21,17,10,8],[306,-121,18,20,9,7],
+  [345,-144,20,17,9,7],[424,-173,24,15,9,8],[260,-58,19,23,10,9],
+  [69,-150,19,27,6,12],[110,-153,9,20,6,6],[-41,-133,11,24,7,6],
+  [-210,-144,16,9,7,5],[-184,-184,10,25,8,6],[193,-56,22,9,7,5]
+ ]
+ // Wide paved aprons are rectangular. Test those as rectangles rather than round road ends.
+ const segments=[]
+ for(const {points,w,k} of roads)for(let i=1;i<points.length;i++){
+  const [a,b]=points[i-1],[u,v]=points[i],dx=u-a,dz=v-b,len=hypot(dx,dz)
+  if(len)segments.push([a,b,dx/len,dz/len,len,w/2,k==='pave'&&w>=10])
+ }
+ function clear(x,z,h){
+  const r=h*.38
+  if(buildings.some(o=>hit(o,x,z,r+1.45))||colliders.some(o=>hit(o,x,z,1.35)))return false
+  for(const [a,b,dx,dz,len,w,apron] of segments){
+   const u=(x-a)*dx+(z-b)*dz,v=abs((z-b)*dx-(x-a)*dz)
+   if(v>w+r+.6)continue
+   const end=max(0,-u,u-len)
+   if(apron?end<r+.6:hypot(v,end)<w+r+.6)return false
+  }
+  for(const [a,b,radius] of canopyCenters){
+   const gap=radius+r+1.2
+   if(abs(x-a)<gap&&(x-a)**2+(z-b)**2<gap*gap)return false
+  }
+  const y=ground(x,z)
+  return [[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>abs(ground(x+a,z+b)-y)<.65)
+ }
+ for(const [cx,cz,rx,rz,height,count] of groves){
+  let planted=0
+  for(let i=0;i<count*12&&planted<count;i++){
+   const a=rand()*tau,d=sqrt(rand()),x=cx+cos(a)*rx*d,z=cz+sin(a)*rz*d,h=height*rand(.78,1.18)
+   if(!clear(x,z,h))continue
+   const before=treeSpots.length
+   tree(x,z,h,pick([0,0,1,1,2,3]))
+   if(treeSpots.length>before)planted++
+  }
+ }
+ canopyCenters.length=0
 }

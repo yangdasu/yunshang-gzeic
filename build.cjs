@@ -1,7 +1,7 @@
 const fs=require('fs'),esbuild=require('esbuild')
 const result=esbuild.buildSync({nodePaths:require.resolve.paths('three'),entryPoints:['main.js'],bundle:true,write:false,minify:true,legalComments:'none',loader:{'.webp':'dataurl'},target:'es2020'})
 const out=fs.readFileSync('ui.html','utf8')
-.replace('BADGE_PNG',fs.readFileSync('assets/badge.png').toString('base64'))
+.replace('/*BADGE*/',fs.readFileSync('assets/badge.png').toString('base64'))
 .replace('/*CSS*/',()=>fs.readFileSync('style.css','utf8').replace('BRUSH',fs.readFileSync('assets/ink.woff2').toString('base64')))
 .replace('/*GAME*/',()=>result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 .replace('/*CREDIT*/',()=>fs.readdirSync('licenses').map(f=>fs.readFileSync('licenses/'+f,'utf8')).join('\n'))

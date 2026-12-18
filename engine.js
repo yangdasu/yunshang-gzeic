@@ -1,3 +1,4 @@
+import {addFinish} from './tiles.js'
 import * as T from 'three'
 import noon from './assets/noon.webp'
 import dusk from './assets/dusk.webp'
@@ -19,6 +20,7 @@ export function rand(a=0,b=1){seed=(Math.imul(1664525,seed)+1013904223)>>>0;retu
 export const pick=a=>a[floor(rand()*a.length)]
 export const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,1,.12,2100),renderer=new T.WebGLRenderer({canvas:document.querySelector('#view'),antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true})
 export const V=(...a)=>new T.Vector3(...a),col=c=>new T.Color(c),textures={},mats={},colliders=[],buildings=[],treeSpots=[],roads=[]
+export const lampPools=[]
 export const uni={t:{value:0},evening:{value:0},dark:{value:0},wet:{value:0},spring:{value:0},autumn:{value:0},frost:{value:0}}
 const loader=new T.TextureLoader()
 export async function preload(){
@@ -51,9 +53,14 @@ export async function preload(){
     vec3 dir=normalize(vWorld-cameraPosition);
     float u=sin(vWorld.x*.21+vWorld.z*.37);
     float st=fract(vWorld.y*.26);
+    vec3 n=normalize(inverseTransformDirection(normal,viewMatrix));
+    vec3 reflected=reflect(dir,n);
+    float fresnel=pow(1.-clamp(abs(dot(dir,n)),0.,1.),3.);
     float sky=clamp(.26+vWorld.y*.012+dir.y*.47+u*.13,.07,.91);
     vec3 refl=mix(vec3(.016,.035,.06),vec3(.25,.6,.87),sky*sky);
-    refl+=vec3(.039,.054,.062)*smoothstep(.63,.66,st);
+    float horizon=smoothstep(-.05,.17,reflected.y+.052*sin(reflected.x*19.)+.027*sin(reflected.z*29.));
+    refl=mix(refl, mix(vec3(.032,.070,.066),vec3(.30,.54,.73),horizon),.21+.32*fresnel);
+    refl+=vec3(.025,.038,.045)*smoothstep(.63,.66,st);
     float line=sin(15.*dir.x+vWorld.y*.83)+sin(24.*dir.z+vWorld.x*.32);
     refl+=vec3(.025,.059,.078)*line*.4;
     refl+=vec3(.23,.37,.47)*smoothstep(.5,1.,dir.y+.51+u*.09)*smoothstep(.05,.45,vWorld.y/18.);
@@ -65,18 +72,28 @@ export async function preload(){
    `
    if(k==='ridge'||k==='city')code='outgoingLight*=mix(vec3(1.),vec3(.65,.60,.69),evening)*mix(vec3(1.),vec3(.044,.083,.16),dark);'
    if(!basic&&!leaf){
-    s.uniforms.bakedAO={value:textures.bakedAO}
-    pre+='uniform sampler2D bakedAO;\n'
+    s.uniforms.bakedAO={value:textures.bakedAO};s.uniforms.grade={value:textures.grade}
+    pre+='uniform sampler2D bakedAO,grade;\n'
     code+=`
      vec2 aouv=vec2((vWorld.x+280.)/920.,(vWorld.z+312.)/495.);
-     float cavity=texture2D(bakedAO,aouv).r;
-     float bottom=1.-smoothstep(.3,4.7,vWorld.y+19.*smoothstep(225.,458.,vWorld.x));
-     float shade=mix(.42,1.,cavity);
+     vec3 atlas=texture2D(bakedAO,aouv).rgb;
+     float cavity=atlas.r;
+     float groundY=texture2D(grade,(vWorld.xz+vec2(290.5,382.5))/vec2(916.,583.)).r*96.-32.;
+     float bottom=1.-smoothstep(.35,3.8,vWorld.y-groundY);
+     float shade=mix(.52,1.,cavity);
      outgoingLight*=mix(vec3(.89,.94,1.)*shade,vec3(1.),1.-bottom);
+     float lamp=max(0.,atlas.g-atlas.b)*bottom*dark;
+     outgoingLight+=vec3(.69,.41,.16)*lamp*(.19+diffuseColor.rgb)*(.55+.45*max(inverseTransformDirection(normal,viewMatrix).y,0.));
      ${k==='wall'?'outgoingLight*=.87+.13*smoothstep(0.,.45,fract((vWorld.y+.12)/3.55));':''}
      ${k==='grass'?'outgoingLight*=.93+.08*sin(vWorld.x*.51)*sin(vWorld.z*.66)+.13*cos(vWorld.x*.113+vWorld.z*.09);':''}
     `
    }
+   if(k==='road'||k==='pave')code+=`
+    float grain=sin(vWorld.x*.82+vWorld.z*.39)*cos(vWorld.z*.64-vWorld.x*.43);
+    vec3 sight=normalize(cameraPosition-vWorld);
+    float sheen=pow(1.-clamp(abs(sight.y),0.,1.),4.);
+    outgoingLight=outgoingLight*(1.-wet*(.21+.065*grain))+wet*sheen*mix(vec3(.08,.14,.19),vec3(.21,.105,.044),evening)*(1.-.86*dark);
+   `
    if(k==='lit')code='outgoingLight*=.83+.85*dark;'
    if(k==='grass'||k==='roof'||k==='turf')code+='outgoingLight=mix(outgoingLight,vec3(.76,.81,.88)*(1.-dark*.85),frost*.83);'
    s.fragmentShader=pre+s.fragmentShader.replace('#include <opaque_fragment>',code+'\n#include <opaque_fragment>')
@@ -200,6 +217,7 @@ export function quad(a,b,c,d,color,k='flat',u=1,v=1,ao=1){
  A.fromArray(a);B.fromArray(b);C.fromArray(c);normal.crossVectors(B.sub(A),C.sub(A)).normalize()
  tint.set(color)
  const [x,y,z,co,si]=xf
+ if(sy!==1){normal.y/=sy;normal.normalize()}
  const nx=normal.x*co-normal.z*si,nz=normal.x*si+normal.z*co
  for(let point of [a,b,c,d]){
   const [px,py,pz]=point
@@ -260,17 +278,25 @@ export function bake(){
    let d=g.createRadialGradient(x,z,0,x,z,r*1.5);d.addColorStop(0,'#000000a9');d.addColorStop(.58,'#0000004a');d.addColorStop(1,'#00000000')
    g.fillStyle=d;g.fillRect(x-2*r,z-2*r,4*r,4*r)
   }
+  // Use two spare channels for pools of light. Red remains the unmodified AO.
+  const mask=document.createElement('canvas');mask.width=w;mask.height=h
+  const ctx=mask.getContext('2d');ctx.setTransform(g.getTransform())
+  for(const [x,z,r] of lampPools){
+   const d=ctx.createRadialGradient(x,z,0,x,z,r)
+   d.addColorStop(0,'#ffffffbd');d.addColorStop(.42,'#ffffff76');d.addColorStop(1,'#ffffff00')
+   ctx.fillStyle=d;ctx.fillRect(x-r,z-r,2*r,2*r)
+  }
+  g.save();g.resetTransform();g.globalCompositeOperation='multiply'
+  ctx.globalCompositeOperation='source-in';ctx.resetTransform();ctx.fillStyle='#ffff00';ctx.fillRect(0,0,w,h)
+  g.drawImage(mask,0,0);g.restore();mask.width=mask.height=1
  })
  ao.flipY=false;ao.colorSpace=T.NoColorSpace;textures.bakedAO=ao
  
  for(const [k,b] of Object.entries(batches)){
   const g=new T.BufferGeometry()
   for(let [attr,a,size] of [['position',b.p,3],['normal',b.n,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(attr,new T.Float32BufferAttribute(a,size))
-  g.setIndex(b.i);g.computeBoundingSphere()
-  const m=new T.Mesh(g,mats[k]);m.name=k;m.userData.parts=ranges[k];m.receiveShadow=!['city','ridge','lit'].includes(k)
-  m.castShadow=!['city','ridge','glass','pave','grass','road','pitch','lit','ao','field','sport'].includes(k)&&!k.startsWith('s')
-  if(k.startsWith('leaf'))m.receiveShadow=false
-  scene.add(m)
+  g.setIndex(b.i)
+  addFinish(scene,g,mats[k],k,ranges[k])
  }
  batches={}
 }

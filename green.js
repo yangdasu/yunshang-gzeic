@@ -1,6 +1,17 @@
+import {infill} from './infilling.js'
 import * as T from 'three'
 import {scene,camera,renderer,uni,mats,textures,V,col,clamp,smooth,lerp,rand,pick,sin,cos,sqrt,PI,abs,min,max,hypot,atan2,round,floor,tau,quad,box,pole,local,world,solid,hit,line,rect,wallSign,canvasTex,colliders,buildings,treeSpots,roads} from './engine.js'
+import {inkWalks,revisedRoads} from './site.js'
+import {oldLanes,oldFootprints} from './planting.js'
 import {ground,shadow,approach,gateAngle,beijing,drive} from './site.js'
+import {lampPools} from './engine.js'
+const movedTrees=[];let omitted=0,plantingRoads,plantingBuildings
+function revisedClearance(x,z){
+ return buildings.some(o=>hit(o,x,z,1.2))||roads.some(({points,w,k})=>(inkWalks.includes(points)||revisedRoads.slice(3,6).some(r=>r[1]===points)||points[0][0]===-47||points[0][0]===10&&points[0][1]===-176.34||points[0][0]===41&&points[1][0]===189)&&points.slice(1).some(([u,v],i)=>{
+  const [a,b]=points[i],l=u-a,m=v-b,t=clamp(((x-a)*l+(z-b)*m)/(l*l+m*m))
+  return hypot(x-a-l*t,z-b-m*t)<w/2+.75
+ }))
+}
 function crown(x,y,z,w,h,kind,tint,n=3){
  // Intersecting branches in world space with alpha-tested individual leaf sprays.
  for(let i=0;i<n;i++){
@@ -13,7 +24,7 @@ function crown(x,y,z,w,h,kind,tint,n=3){
  }
 }
 function onRoad(x,z,margin=.47){
- return roads.some(({points,w,k})=>k==='road'&&points.slice(1).some(([u,v],i)=>{
+ return plantingRoads.some(({points,w,k})=>k==='road'&&points.slice(1).some(([u,v],i)=>{
   let [a,b]=points[i],l=u-a,m=v-b,t=clamp(((x-a)*l+(z-b)*m)/(l*l+m*m))
   return hypot(x-a-l*t,z-b-m*t)<w/2+margin
  }))
@@ -21,10 +32,16 @@ function onRoad(x,z,margin=.47){
 // Include the light-weight hillside trees when spacing new canopies.
 const canopyCenters=[]
 function tree(x,z,H=rand(7.5,12),type=0,far=false,planted=false){
- if(!planted&&(x>-45&&x<36&&z>-178&&z<-124)||(x>-202&&x<-159&&z>-112&&z<-64)||(x>-204&&x<-87&&z<-258&&z>-323)||(abs(z+157)<10&&x>34&&x<124)||(x<-135&&x>-205&&z<-258&&z>-312)||abs(x+160)<6&&z<-206&&z>-269||(x>96&&x<128&&z>-58&&z<40)||(z<-187&&z>-202&&(abs(x-99)<4.8||abs(x-155)<4.8))||onRoad(x,z,z>53&&z<72?1.45:.47)||x>159&&x<225&&z>-44&&z<50||buildings.some(o=>hit(o,x,z,1.2)))return
+ if(!planted&&(x>-45&&x<36&&z>-178&&z<-124)||(x>-202&&x<-159&&z>-112&&z<-64)||(x>-204&&x<-87&&z<-258&&z>-323)||(abs(z+157)<10&&x>34&&x<124)||(x<-135&&x>-205&&z<-258&&z>-312)||abs(x+160)<6&&z<-206&&z>-269||(x>96&&x<128&&z>-58&&z<40)||(z<-187&&z>-202&&(abs(x-99)<4.8||abs(x-155)<4.8))||onRoad(x,z,z>53&&z<72?1.45:.47)||x>159&&x<225&&z>-44&&z<50||plantingBuildings.some(o=>hit(o,x,z,1.2)))return
  let h=H*.75,w=H*rand(.66,.93),y=ground(x,z),r=H*.018
  if(type===2){w*=.68;h=H*.9}
  canopyCenters.push([x,z,w*.45])
+ if(revisedClearance(x,z)){
+  // Consume the same material, twig and canopy samples as the skipped tree.
+  for(let i=0;i<2+(far?2:7+(type===2?0:8));i++)rand()
+  if(!far){omitted++;movedTrees.push([x,z,H,type])}
+  return
+ }
  let tint=col(pick([0xdee8ca,0xd4e891,0xb7d2c2,0xd1d599,0xaec99c,0xe5edb4])).multiplyScalar(rand(.78,1.25))
  if(type===3)tint=col(0xfde9a2)
  if(far&&x>=-287&&x<=612&&z>=-334&&z<=139){
@@ -46,25 +63,36 @@ function tree(x,z,H=rand(7.5,12),type=0,far=false,planted=false){
  crown(x,y+H-h*.45,z,w,h,'leaf'+(type%3),tint,far?2:3)
 }
 function bush(x,z,r=.98){
- if((x>-45&&x<36&&z>-178&&z<-124)||(x>-202&&x<-159&&z>-112&&z<-64)||(x>-204&&x<-87&&z<-258&&z>-323)||(abs(z+157)<10&&x>34&&x<124)||(x<-135&&x>-205&&z<-258&&z>-312)||abs(x+160)<6&&z<-206&&z>-269||(x>96&&x<128&&z>-58&&z<40)||(z<-187&&z>-202&&(abs(x-99)<4.8||abs(x-155)<4.8))||onRoad(x,z,z>53&&z<72?1.45:.47)||x>159&&x<225&&z>-44&&z<50||buildings.some(o=>hit(o,x,z,1.2)))return
+ if((x>-45&&x<36&&z>-178&&z<-124)||(x>-202&&x<-159&&z>-112&&z<-64)||(x>-204&&x<-87&&z<-258&&z>-323)||(abs(z+157)<10&&x>34&&x<124)||(x<-135&&x>-205&&z<-258&&z>-312)||abs(x+160)<6&&z<-206&&z>-269||(x>96&&x<128&&z>-58&&z<40)||(z<-187&&z>-202&&(abs(x-99)<4.8||abs(x-155)<4.8))||onRoad(x,z,z>53&&z<72?1.45:.47)||x>159&&x<225&&z>-44&&z<50||plantingBuildings.some(o=>hit(o,x,z,1.2)))return
+ if(revisedClearance(x,z)){rand();rand();rand();return}
  const y=ground(x,z)
  crown(x,y+r*.48,z,r*1.8,r*1.33,'leaf0',col(pick([0xf4ee92,0xbce376,0xaad683,0xc0daa1])),2)
 }
 function lamp(x,z,a=0,banners=false){
- if(onRoad(x,z))return
+ if(onRoad(x,z)||revisedClearance(x,z))return
+ lampPools.push([x+cos(a)*1.44,z+sin(a)*1.44,7.85])
  local(x,ground(x,z),z,a,()=>{
+  pole(0,-.22,0,.248,.42,0x687476,.235,8)
+  pole(0,.69,0,.146,.069,0xd7b682,.146,8)
   pole(0,0,0,.18,.75,0x2d4556,.12)
   pole(0,.6,0,.094,5.75,0x374858,.058)
   box(.32,6.27,0,.93,.092,.13,0x374858)
   box(.79,6.35,0,.51,.096,.52,0x304755)
   box(.79,6.11,0,.34,.25,.35,0xffe6ac,'lit')
+  for(const s of [-1,1])box(.79+s*.177,6.073,0,.027,.29,.408,0x314555)
+  box(.79,6.06,0,.423,.047,.427,0x314555)
+  quad([0,5.79,-.03],[.52,6.26,-.03],[.425,6.26,-.03],[0,5.91,-.03],0x52626a)
   if(banners){
    for(let s of [-1,1]){
     box(s*.46,5.41,0,.96,.046,.063,0x65717a)
     box(s*.51,3.59,0,.75,1.81,.049,0xb42724)
     for(let side of [-1,1]){
      box(s*.51,3.78,side*.035,.73,.059,.029,0xf3b45d)
-     for(let j=0;j<4;j++)box(s*.51,5.07-j*.28,side*.035,.155,.155,.025,0xffc672)
+     for(let j=0;j<4;j++){
+      const u=s*.51,y=5.1-j*.296,d=.105,z=side*.035
+      quad([u-d,y,z],[u,y+d,z],[u+d,y,z],[u,y-d,z],0xf3b754)
+      quad([u-d*.58,y,z*1.1],[u,y+d*.58,z*1.1],[u+d*.58,y,z*1.1],[u,y-d*.58,z*1.1],0x9a2c25)
+     }
     }
    }
   }
@@ -94,7 +122,10 @@ function beds(x,z,w,d,a=0){
   }
  })
 }
+export function fillGaps(){infill(canopyCenters,tree)}
 export function vegetation(){
+ plantingBuildings=buildings.filter(o=>o.x!==-135.65&&o.x!==-5.6).concat(oldFootprints)
+ plantingRoads=roads.filter(({points:p})=>!inkWalks.includes(p)&&!revisedRoads.slice(3,6).some(r=>r[1]===p)&&![-219.2,-126.8,-126,-47,41,97].includes(p[0][0])&&!(p[0][0]===-53&&p[0][1]===-215)&&!(p[0][0]===-153&&p[1][0]===-126)).concat(oldLanes)
  for(let s of [-1,1]){
   for(let x=-84;x<90;x+=9){
    tree(x+rand(-.8,.8),s*56.1,rand(6,9),pick([0,2,2,1]))
@@ -213,7 +244,7 @@ export function vegetation(){
  for(let i=0;i<1380;i++){
   let x=rand(-244,386),z=rand(-336,53)
   if((x>-177&&x<192&&z>-128)||(x>62&&x<86&&z<-142&&z>-181)||z<-201&&x>0&&x<137)continue
-  if(buildings.some(o=>hit(o,x,z,2.5))||roads.some(({points,w})=>points.slice(1).some(([u,v],i)=>{let [a,b]=points[i],l=u-a,m=v-b,t=clamp(((x-a)*l+(z-b)*m)/(l*l+m*m));return hypot(x-a-l*t,z-b-m*t)<w/2+1.3})))continue
+  if(plantingBuildings.some(o=>hit(o,x,z,2.5))||plantingRoads.some(({points,w})=>points.slice(1).some(([u,v],i)=>{let [a,b]=points[i],l=u-a,m=v-b,t=clamp(((x-a)*l+(z-b)*m)/(l*l+m*m));return hypot(x-a-l*t,z-b-m*t)<w/2+1.3})))continue
   let back=i>220
   if(z<-125&&z>-200&&x>12&&x<133)back=false
   tree(x,z,rand(6.5,14),pick([0,1,2,3]),back)
@@ -271,13 +302,13 @@ function plantOpenGround(){
  ]
  // Wide paved aprons are rectangular. Test those as rectangles rather than round road ends.
  const segments=[]
- for(const {points,w,k} of roads)for(let i=1;i<points.length;i++){
+ for(const {points,w,k} of plantingRoads)for(let i=1;i<points.length;i++){
   const [a,b]=points[i-1],[u,v]=points[i],dx=u-a,dz=v-b,len=hypot(dx,dz)
   if(len)segments.push([a,b,dx/len,dz/len,len,w/2,k==='pave'&&w>=10])
  }
  function clear(x,z,h){
   const r=h*.38
-  if(buildings.some(o=>hit(o,x,z,r+1.45))||colliders.some(o=>hit(o,x,z,1.35)))return false
+  if(plantingBuildings.some(o=>hit(o,x,z,r+1.45))||colliders.some(o=>hit(o,x,z,1.35)))return false
   for(const [a,b,dx,dz,len,w,apron] of segments){
    const u=(x-a)*dx+(z-b)*dz,v=abs((z-b)*dx-(x-a)*dz)
    if(v>w+r+.6)continue
@@ -296,10 +327,22 @@ function plantOpenGround(){
   for(let i=0;i<count*12&&planted<count;i++){
    const a=rand()*tau,d=sqrt(rand()),x=cx+cos(a)*rx*d,z=cz+sin(a)*rz*d,h=height*rand(.78,1.18)
    if(!clear(x,z,h))continue
-   const before=treeSpots.length
+   const before=treeSpots.length+omitted
    tree(x,z,h,pick([0,0,1,1,2,3]))
-   if(treeSpots.length>before)planted++
+   if(treeSpots.length+omitted>before)planted++
   }
  }
- canopyCenters.length=0
+ // Replant displaced trunks locally once all unchanged trees have been placed.
+ const original=movedTrees.slice()
+ for(const [x,z,height,kind] of original){
+  search:for(let radius=4;radius<=48;radius+=1.5)for(let j=0;j<32;j++){
+   const a=j*2.39996323,u=x+radius*cos(a),v=z+radius*sin(a),h=min(height,radius>16?4.8:7)
+   if((u>166&&u<234&&v>-44&&v<45)||revisedClearance(u,v)||!clear(u,v,h)||onRoad(u,v,2.4))continue
+   const n=treeSpots.length
+   tree(u,v,h,kind)
+   if(treeSpots.length>n)break search
+  }
+ }
+
 }
+

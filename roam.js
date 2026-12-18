@@ -212,7 +212,7 @@ export function roam(overview){
   const ray=new Raycaster()
   camera.updateMatrixWorld()
   ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
-  const hit=ray.intersectObjects(scene.children.filter(o=>o.isMesh&&o.visible&&o.userData.parts),false)[0]
+  const hit=ray.intersectObjects(scene.children.filter(o=>o.isMesh&&o.visible&&(o.userData.parts||o.userData.ground)),false)[0]
   if(!hit){toast('请点选建筑或地面');return}
   target=hit.point;selecting=false;down=false;reset()
   updateAir();toast('已锁定目标 · 左右移动环绕查看')

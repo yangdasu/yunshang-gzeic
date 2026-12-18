@@ -105,7 +105,7 @@ article:has(#atlas:not([hidden])){width:min(1220px,97vw)}#atlas{display:grid;gri
 #onFoot button{height:42px;font-size:14px;background:#13334dd9;min-height:0;border-color:#fffa}
 #onFoot #bird{order:2}#onFoot #flight{order:3;background:#ffe097}
 #altitude{position:absolute;top:var(--gap);left:50%;transform:translateX(-50%);height:43px;white-space:nowrap;letter-spacing:1px}
-#version{line-height:1.75}
+#version{line-height:1.65}#version ul{padding-left:1.35em;margin:.45em 0}#version li{margin:.35em 0}
 #settings .roles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .roles button{height:auto;flex-direction:column;padding:6px 3px 10px;gap:5px;min-width:0}
 .roles img{width:100%;aspect-ratio:1;object-fit:contain;background:#234542;border-radius:9px}

@@ -31,13 +31,23 @@ export function animateDetails(t){
 export function pond(){
  const shader={...Reflector.ReflectorShader}
  shader.vertexShader=shader.vertexShader.replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec2 surface;').replace('vUv =','surface = position.xy; vUv =')
- shader.fragmentShader=`varying vec4 vUv; varying vec2 surface; uniform sampler2D tDiffuse;uniform float t,dark;
+ shader.fragmentShader=`varying vec4 vUv; varying vec2 surface; uniform sampler2D tDiffuse;uniform float t,dark,evening,wet;
  void main(){
  vec2 p=surface;vec2 uv=vUv.xy/vUv.w;
  float a=sin(p.x*2.2+sin(6.*p.y)+t*1.5)*.0019+sin(3.8*p.y+t*.7)*.001;
  float b=sin(p.y*7.+sin(p.x*5.+t)+t*.9)*.003+sin(4.2*p.x+p.y*15.+t)*.0012;
- vec3 c=texture2D(tDiffuse,uv+vec2(a,b)).rgb;
- gl_FragColor=vec4(c*vec3(.53,.72,.69)+vec3(.018,.088,.066)*(1.-dark*.83)+max(0.,a+b-.0052)*23.,1.);
+ vec3 eye=normalize(cameraPosition-vec3(188.+p.x,-6.05,-p.y));
+ float glancing=pow(1.-clamp(abs(eye.y),0.,1.),3.);
+ vec2 drift=vec2(a,b)*(.68+.74*wet);
+ vec3 c=texture2D(tDiffuse,clamp(uv+drift,vec2(.002),vec2(.998))).rgb;
+ float depth=.5+.24*sin(.26*p.x+.13*p.y)+.24*cos(.31*p.y-.05*p.x);
+ vec3 body=mix(vec3(.018,.115,.103),vec3(.058,.223,.171),depth)*(1.-.84*dark);
+ vec3 water=mix(body,c*vec3(.79,.92,.9),.43+.4*glancing);
+ vec3 normal=normalize(vec3(a*21.,1.,b*16.));
+ vec3 light=normalize(mix(vec3(.49,.8,.64),vec3(.7,.39,.5),evening));
+ float shine=pow(max(0.,dot(normal,normalize(light+eye))),140.);
+ water+=mix(vec3(.8,.96,1.),vec3(1.,.52,.23),evening)*shine*(1.-.91*dark)*(1.-wet*.76);
+ gl_FragColor=vec4(water,1.);
  #include <colorspace_fragment>
  }`
  const shapes=banks.map(bank=>new T.Shape(bank.map(([x,z])=>new T.Vector2(x-188,-z))))
@@ -57,6 +67,13 @@ export function pond(){
    local((x+a)/2,0,(z+b)/2,atan2(b-z,a-x),()=>{
     box(0,-1.91,0,l+.16,2.21,.52,0x969388,'wall')
     box(0,.29,0,l+.18,.094,.69,0xe4dcd0)
+    box(0,-1.47,0,l+.08,.27,.54,0x596d62)
+    box(0,.215,0,l+.17,.074,.612,0x726f61)
+    for(let row=0;row<4;row++){
+     const y=-1.24+row*.36
+     box(0,y,0,l,.014,.532,0x75786f)
+     for(let q=.38+(row%2)*.62;q<l;q+=1.24)box(q-l/2,y,0,.014,.36,.53,0x77786e)
+    }
     for(let j=.3;j<l;j+=1.6)box(j-l/2,.38,0,.026,.01,.69,0x929693)
    })
   }
@@ -71,6 +88,8 @@ export function pond(){
    let c=0xb7beb8
    for(let j=-l/2+.5;j<l/2;j+=4.25)for(let s of [-1,1])pole(j,-1.87,.86*s,.24,2.25,0x938c7a,.28,8)
    box(0,.355,0,l+.85,.205,2.52,0xe8e1d5,'wall')
+   // Keep the entry to the pavilion clear and give the stone deck a joint pattern.
+   for(let j=-l/2+(i===1?3.92:.56);j<l/2-.35;j+=.91)box(j,.561,0,.017,.006,2.29,0xaba99e)
    for(let s of [-1,1]){
     let start=-l/2+(i===1?3.27:.45),end=l/2-.38
     let w=end-start,x0=(end+start)/2
@@ -79,9 +98,13 @@ export function pond(){
     const n=Math.ceil(w/.37)
     for(let j=0;j<n;j++)box(lerp(start,end,(j+.5)/n),.73,s*1.18,.078,.57,.085,c)
     box(x0,1.28,s*1.18,w,.13,.16,c)
+    box(x0,1.406,s*1.18,w,.042,.192,0xdedbcf)
+    box(x0,.299,s*1.19,w,.094,.145,0x969b93)
     for(let j=0;j<=Math.ceil(w/1.7);j++){
      let x=lerp(start,end,j/Math.ceil(w/1.7))
      box(x,.5,s*1.18,.2,.97,.2,c)
+     box(x,.56,s*1.18,.267,.21,.267,0xa9aea8)
+     box(x,1.444,s*1.18,.268,.062,.268,0xe3e0d5)
      pole(x,1.46,s*1.18,.126,.16,c,.045,6)
     }
    }

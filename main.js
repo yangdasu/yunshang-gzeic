@@ -1,23 +1,25 @@
+import {additions} from './infilling.js'
 import * as T from 'three'
 import {scene,camera,renderer,uni,mats,textures,V,col,clamp,smooth,lerp,rand,pick,sin,cos,sqrt,PI,abs,min,max,hypot,atan2,round,floor,tau,quad,box,pole,local,world,solid,hit,line,rect,wallSign,canvasTex,colliders,buildings,treeSpots,roads} from './engine.js'
 import {section,preload,bake,quality,setQuality,climate,soft,resize} from './engine.js'
-import {base,ground,school,drive,pondLink,revisedRoads} from './site.js'
+import {inkWalks,base,ground,school,drive,pondLink,revisedRoads} from './site.js'
 import {architecture} from './architecture.js'
-import {vegetation} from './green.js'
+import {vegetation,fillGaps} from './green.js'
 import {pond,animateDetails} from './pond.js'
 import {sports} from './sports.js'
-import {saveModel} from './export.js'
+
 import {roam} from './roam.js'
 import {terrainView} from './inspect.js'
+import {streets} from './streets.js'
 async function main(){
  await Promise.all([preload(),document.fonts.load('32px Ink')])
- base();architecture();section('Athletics');sports();section('Garden');vegetation();section('Bridge_and_fence');pond();bake()
+ base();architecture();section('Athletics');sports();section('Garden');vegetation();section('Bridge_and_fence');pond();streets();section('Additional_trees');fillGaps();bake()
  console.log('built',performance.now(),soft)
  window.shot=(x,y,z,X,Y,Z,f=55,t=0,w=0,s=0)=>{
  window.freeze=true;climate(t,w,s);camera.near=.15;camera.fov=f;camera.position.set(x,y,z);camera.lookAt(X,Y,Z);resize()
  animateDetails(1);renderer.render(scene,camera);console.log('frame',renderer.info.render.triangles,renderer.info.render.calls)
  }
- window.reviewGeom={roads,buildings,drive,pondLink,revisedRoads,treeSpots,profile:drive.map(([x,z])=>[x,z,ground(x,z)])};window.roadReview=()=>{
+ window.reviewGeom={additions,inkWalks,roads,buildings,drive,pondLink,revisedRoads,treeSpots,profile:drive.map(([x,z])=>[x,z,ground(x,z)])};window.roadReview=()=>{
  let cuts=[]
  for(let {points,w,k} of roads){
   if(k!=='road')continue
@@ -35,6 +37,6 @@ window.plan=(x=133,z=-101,w=960,h=540)=>{
  top.position.set(x,750,z);top.up.set(0,0,-1);top.lookAt(x,0,z)
  animateDetails(1);renderer.render(scene,top)
 }
-window.saveModel=saveModel;roam(terrainView());window.ready=true
+roam(terrainView());window.ready=true
 }
 main()

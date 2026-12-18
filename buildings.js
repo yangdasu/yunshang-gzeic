@@ -1,5 +1,6 @@
 import {box,quad,solid,pole,line,local,world,section,PI,sin,cos,abs,wallSign} from './engine.js'
 import {ground} from './site.js'
+import {buildingPlate} from './streets.js'
 const milk=0xfaf9f2,white=0xf5f5f2,stone=0xd3d3c9,sky=0x73adcc,rust=0xb97559,grey=0x545e65,steel=0xd4dedc,slate=0x42464c,light=0xe0dbca,iron=0x3e5361
 const seq=(n,f)=>{for(let i=0;i<n;i++)f(i)}
 const row=(w,n,f)=>seq(n,i=>f((i-(n-1)/2)*w/n,i,w/n))
@@ -10,6 +11,14 @@ function panel(x,y,z,w,h,c,k='flat'){
 function win(x,y,w,h,n=2,z=0,door=false,trim=steel){
  panel(x,y-.04,z+.018,w+.14,h+.12,0x46535a)
  panel(x,y,z+.038,w,h,door?0x315167:0x7795a3,'glass')
+ // Shallow jambs and a shaded lintel give the glass a reveal, also at oblique angles.
+ const side=w/2
+ for(const s of [-1,1]){
+  const u=x+s*side
+  quad([u,y,z+.038],[u,y,z+.125],[u,y+h,z+.125],[u,y+h,z+.038],0xa9b8b8)
+ }
+ quad([x-side,y+h,z+.039],[x+side,y+h,z+.039],[x+side,y+h,z+.13],[x-side,y+h,z+.13],0x526167)
+ panel(x,y+h-.037,z+.13,w+.08,.075,trim)
  for(let j=0;j<=n;j++)panel(x+w*(j/n-.5),y,z+.069,.058,h,trim)
  panel(x,y+h*.71,z+.076,w,.063,trim)
  if(!door)box(x,y-.081,z+.066,w+.19,.085,.24,stone)
@@ -84,6 +93,7 @@ function first(){
    box(0,h-.66,.24,w-6,.24,.67,milk)
    door(0,5.67,3.41)
    sill(0,3.64,0,s===1?7.17:13.5,s===1?1.35:2.08,s===1?white:0x9d5942)
+   buildingPlate('第一教学楼',0,3.47,s===1?1.445:2.175,3.18,.66)
    if(s===-1)for(const x of [-5.73,5.73])box(x,-.2,1.7,.44,3.89,.43,milk)
   })
  })
@@ -129,6 +139,7 @@ function second(){
      for(let i=0;i<=8;i++)box(i*5.944-23.78,.12,1.13,.46,4,.63,milk)
      sill(0,4.02,.01,47.84,1.62,stone)
      sill(-8.92,3.66,.01,7.63,3.4,0x674a3d)
+     buildingPlate('第二教学楼',-8.92,3.48,3.5,3.2,.66)
     }
    })
    for(let i=-23;i<24;i+=2.05)box(i,h,0,.039,.026,d-.22,grey)
@@ -164,7 +175,7 @@ function fourth(){
      })
      box(0,y+4.16,.17,67.62,.36,.63,i===2?sky:milk)
     }
-    if(s>0)sill(3.16,3.8,0,6.92,2.27)
+    if(s>0){sill(3.16,3.8,0,6.92,2.27);buildingPlate('第四教学楼',3.16,3.61,2.359,3.14,.65)}
    })
   })
   for(let [x,w,d,H,n] of [[34.86,10.72,15.32,18.45,4],[-39.91,4.1,15.7,h-.25,3]]){
@@ -343,6 +354,7 @@ function gallery(id,x,z,w,d,N,a,b,r,bays,towers){
    }
    for(let u of towers){
     solid(u,0,depth/2,3.84,h,depth+.18,false)
+    if(u===towers[0])buildingPlate(id+' 栋',u,high?2.99:2.61,depth+.175,1.42,.78)
     box(u,-.6,depth/2,3.84,h+.6,depth+.18,white,'wall')
     box(u,h-.19,depth/2,3.94,.28,depth+.3,white)
     for(let s of [-1,1])box(u+1.88*s,0,depth+.111,.19,h,.17,pale?sky:stone)
@@ -408,6 +420,7 @@ function dorm2(){
     seq(4,f=>win(u,f*3.33+1.02,1.73,1.33,2,.35))
    }
    if(s===1)for(let j=1;j<=9;j++)box((j-5)*8.1,3.19,.21,8.1,.22,.48,sky)
+   if(s===1)buildingPlate('2 栋',2.03,2.94,.533,1.42,.78)
   })
   box(0,h+.01,0,.17,.22,d,stone)
   for(let u of [-34.7,34.7])box(u,h+.02,0,.16,.19,d,stone)
@@ -432,6 +445,7 @@ function dorm4(){
      })
      if(s>0){
       box(0,0,.24,3.25,h+.05,.61,milk)
+      if(u>0)buildingPlate('4 栋',0,3.07,.62,1.42,.78)
       for(let f=0;f<5;f++)if(!f&&u)door(0,2.34,2.81,.56);else win(0,f*3.37+.78,2.47,1.56,3,.56)
      }
     })
@@ -456,6 +470,7 @@ function highrise(id,x,z,w,b,r,split=false){
    const gaps=split?[2]:id===7?[3,10]:[5,13]
    row(w-.39,n,(u,i,p)=>{
     let landing=gaps.includes(i)
+    if(!split&&s===1&&i===gaps[0])buildingPlate(id+' 栋',u,2.62,1.323,1.33,.68)
     if(s<0&&landing){
      box(u,0,.66,p,h,1.36,white)
      for(let j=0;j<7;j++)win(u,j*sl+.82,p*.63,1.51,2,1.35)
@@ -594,10 +609,10 @@ const annexes=[
  [-98,-157,34.55,10.6,2,0,7.7,14.28,0,7],[-99,-212.9,35.3,9.13,2,0,7.7,14.27,1,6],
  [-113,-187,49,9,2,PI/2,7.7,14.34,1,11],[-80.6,-186,52,11.4,2,PI/2,7.7,14.77,2,9],
  [-182,-121.46,40.9,12.7,2,0,6.49,13.5,3,10],[-204,-136,27,12,2,PI/2,6.72,13.5,2,7],
- [-193,-164,22.4,13.61,2,0,13.97,22,4,5],[-138,-169,54,10.75,2,PI/2,11.27,18.45,5,13],
+ [-193,-164,22.4,13.61,2,0,13.97,22,4,5],[-135.65,-169.25,54,10.75,2,PI/2,11.27,18.45,5,13],
  [-190,-187,20,11.57,2,PI/2,15.22,22.6,6,5],[-218,-157,24,14,1,0,8.07,12.15,0,6],
  [-239,-121,54,18,2,PI/2,5.34,12.34,7,10],[-111,-234.82,72,10.5,1,.031,15.28,19.2,3,16],
- [.1,-205.6,33.5,8.3,2,.435,15.87,22.92,6,8],[144,-174,24,14,2,-.38,11.86,18.9,2,5],
+ [-5.6,-196.6,33.5,8.3,2,.435,15.87,22.92,6,8],[144,-174,24,14,2,-.38,11.86,18.9,2,5],
  [56,-203.5,29.7,8.25,1,.015,11.92,16.4,0,8]
 ]
 export function annex(){

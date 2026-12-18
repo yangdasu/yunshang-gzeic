@@ -363,6 +363,10 @@ function atrium(){
   }
   for(let j=0;j<3;j++)box(0,.14+j*.115,23.48-j*.21,11,.12,2.14-j*.42,0xf3ede1,'wall')
   box(0,3.29,22.41,14,.28,4.33,0x5894a9)
+  box(0,3.56,24.51,14.18,.086,.221,0xd4e1df)
+  for(let n=-6;n<=6;n++)box(n,3.17,23.58,.082,.127,1.98,0x415e6c)
+  for(let n=-2;n<=2;n++)box(n*2.35+.3,3.14,23.42,.59,.056,.21,0xffedc7,'lit')
+  for(let n=0;n<3;n++)box(0,.263+n*.115,24.45-n*.42,10.94,.008,.072,0x817e73)
   for(let s of [-1,1])pole(s*6.2,0,23.8,.16,3.31,steel)
   for(let i=0;i<5;i++){
    const t=(i-2)*.277
@@ -415,15 +419,46 @@ function gate(){
   }
   box(0,5.22,0,19.6,.42,4.76,sand,'wall')
   box(0,5.64,0,19.98,.11,4.97,coffee)
-  for(let j=0;j<7;j++)box(0,5.77+j*.147,1.54,8.3+j*.72,.074,.14,iron)
-  for(let x=-5;x<=5;x++)box(x,5.65,1.44,.049,1.67,.08,iron)
-  wallSign(school,0,6.59,1.67,11.85,1.01,'#ffd250',null,true)
+  // Two stepped cornices, a bronze name panel and a soffit under the lintel.
+  for(let j=0;j<5;j++)box(0,5.77+j*.147,1.54,8.3+j*.72,.074,.14,iron)
+  for(let x=-5;x<=5;x++)box(x,5.65,1.44,.074,1.72,.1,iron)
+  // Front fascia aligns with the measured outer lip. Brackets tie it to the lintel.
+  for(let i=-5;i<=5;i++){
+   box(i*1.12,5.64,2.38,.072,.63,.084,iron)
+   box(i*1.12,6.18,2.01,.082,.08,1.04,iron)
+  }
+  box(0,5.96,2.55,12.42,1.29,.19,0x503936)
+  for(const y of [5.98,7.19])box(0,y,2.666,12.45,.044,.086,0xd3ab67)
+  for(const x of [-6.15,6.15])box(x,6.,2.666,.042,1.2,.086,0xd3ab67)
+  wallSign(school,0,6.06,2.738,11.94,1.09,'#ffdc7f',null,true)
+  for(let j=-5;j<=5;j++)box(0,5.182,j*.409,6.89,.044,.182,0x95745b)
+  for(const s of [-1,1])for(const x of [3.94,6.43]){
+   box(s*x,.57,0,1.079,.126,4.03,0x887568)
+   box(s*x,4.98,0,1.13,.205,4.08,0xa18a73)
+   box(s*x,5.13,0,1.22,.11,4.21,sand)
+   box(s*x,1.94,1.976,.32,.88,.15,0x53463c)
+   box(s*x,2.038,2.063,.23,.676,.063,0xffdaa1,'lit')
+   for(let h of [2.05,2.65])box(s*x,h,2.099,.28,.041,.045,0x6a5947)
+  }
   for(let i=-3;i<=3;i++)box(i*1.09,5.15,.21,.84,.08,.23,0xffe8bc,'lit')
   local(-10.3,0,-4.9,0,()=>{
    box(0,0,0,6.2,3.45,8.33,sand,'wall')
    box(0,.94,0,6.26,1.84,8.42,0x476071,'glass')
    for(let j=-2;j<=2;j++)box(j*1.31,.93,4.24,.11,1.93,.13,steel)
-   gable(0,3.43,0,6.88,9,0x4c5860)
+   // Low roof and raised lane-side band, based on the local survey heights.
+   box(0,3.43,0,6.76,.33,8.85,0xb6b1a4,'roof')
+   for(const s of [-1,1]){
+    box(0,3.69,s*4.38,6.83,.16,.13,0xe6ddce)
+    box(s*3.32,3.69,0,.13,.16,8.72,0xe6ddce)
+    box(s*3.146,.82,0,.12,.128,8.43,coffee)
+    box(s*3.154,2.74,0,.13,.103,8.49,coffee)
+    for(let i=-3;i<=3;i++)box(s*3.15,.924,i*1.36,.1,1.84,.086,steel)
+   }
+   box(1.48,3.75,0,.46,1.19,7.63,0xcfb695,'wall')
+   box(1.48,4.94,0,.65,.116,7.84,0x6a5246)
+   box(3.19,.07,1.8,.14,2.85,1.19,0x364c54)
+   box(3.273,.35,1.8,.057,2.39,1.02,0x73949a,'glass')
+   box(3.32,1.18,2.14,.074,.47,.04,steel)
    solid(0,0,0,6.25,3.5,8.38)
   })
   local(-8.2,.04,25,-.09,()=>{
@@ -431,7 +466,15 @@ function gate(){
    box(0,10.48,0,2.25,.12,1.37,0xab8d6f)
    box(0,.62,0,2.2,9.86,1.33,0xc9af87,'grit')
    box(0,.91,.72,1.29,9.25,.12,0x49423d)
-   for(let i=0;i<school.length;i++)wallSign(school[i],0,9.33-i*.68,.799,.79,.79,'#ffdf93',null,true)
+   // Keep the entire name on a single texture and one draw call.
+   const strip=canvasTex(184,school.length*160,(g,w)=>{
+    g.font='135px Ink, KaiTi, serif';g.fillStyle='#ffdf93';g.textAlign='center';g.textBaseline='middle'
+    g.shadowColor='#201612';g.shadowBlur=3;g.shadowOffsetY=3
+    for(let i=0;i<school.length;i++)g.fillText(school[i],w*.5,84+i*160,w*.92)
+   })
+   mats.signGate=new T.MeshBasicMaterial({map:strip,alphaTest:.16,transparent:true})
+   const top=10.064,bottom=top-school.length*.68
+   quad([-.395,bottom,.815],[.395,bottom,.815],[.395,top,.815],[-.395,top,.815],0xffffff,'signGate')
    for(let j=1;j<14;j++){
     box(.78,j*.67+.4,.69,.26,.26,.19,white)
     box(0,j*.71+.59,.67,2.2,.019,.014,0x94836d)
@@ -569,11 +612,21 @@ function library(){
   box(-23.1,8.55,7.64,16.48,.22,10.39,0x547082,'roof')
   box(-23.1,8.47,12.86,16.64,.49,.24,entry)
   for(let i=-8;i<=8;i++)box(-23+i,8.31,7.64,.078,.21,10.33,iron)
-  for(let j=0;j<24;j++)box(-28.7,-.15,5+j*.46,4.65,(24-j)*.145+.2,.49,0x9e4a3c,'wall')
+  for(let j=0;j<24;j++){
+   const z=5+j*.46,h=(24-j)*.145+.05
+   box(-28.7,-.15,z,4.65,h+.15,.466,0x9e4a3c,'wall')
+   box(-28.7,h,z+.152,4.61,.012,.082,0xdcc4a1)
+  }
   for(let s of [-1,1]){
    let x=-28.7+s*2.36
    for(let i=0;i<=10;i++)box(x,3.45-i*.33,5+i*1.06,.086,1.04,.09,iron)
-   quad([x,4.46,5],[x,1.15,15.6],[x,1.23,15.6],[x,4.54,5],iron)
+   for(const h of [3.98,4.5]){
+    for(let s of [-1,1]){
+     const a=x+s*.037
+     quad([a,h-.036,5],[a,h-3.346,15.6],[a,h-3.274,15.6],[a,h+.036,5],iron)
+     line([x,h+s*.036,5],[x,h-3.31+s*.036,15.6],.074,iron)
+    }
+   }
   }
   box(-28.7,-.14,3.82,4.8,3.69,2.29,0x974134)
   box(-21.2,3.32,4.44,10.66,.34,3.14,0xbab6a8)
@@ -613,7 +666,11 @@ function overhead(){
    const h=d=>lerp(y,Y,d/l),n=Math.ceil(l/3.15)
    if(abs(y-Y)>.5){
     let count=Math.ceil(abs(y-Y)/.161)
-    for(let i=0;i<count;i++)box((i+.5)*l/count,h((i+.5)*l/count)-.095,0,l/count+.012,.206,3.74,0xcbcbc3,'pave')
+    for(let i=0;i<count;i++){
+     const d=(i+.5)*l/count,top=h(d)+.093
+     box(d,top-.206,0,l/count+.006,.206,3.74,0xcbcbc3,'pave')
+     box(d-Math.sign(Y-y)*(l/count*.5-.056),top+.002,0,.067,.006,3.66,0x777e7a)
+    }
    }
    for(let i=0;i<=n;i++){
     const d=i*l/n

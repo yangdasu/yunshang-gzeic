@@ -1,3 +1,4 @@
+import boundary from './boundary.json'
 import {addFinish} from './tiles.js'
 import * as T from 'three'
 import noon from './assets/noon.webp'
@@ -273,6 +274,13 @@ export function bake(){
     g.filter='blur('+blur*w/920+'px)';g.fillStyle='rgba(0,0,0,'+a+')';g.fillRect(-o.w-.5,-o.d-.5,2*o.w+1,2*o.d+1)
    }
    g.restore()
+  }
+  for(const chain of boundary){
+   g.beginPath()
+   for(const [x,z] of chain)g.lineTo(x,z)
+   for(const [width,ink] of [[2.5,'#00000026'],[1.05,'#0000004c']]){
+    g.lineWidth=width;g.strokeStyle=ink;g.stroke()
+   }
   }
   for(let [x,z,r] of treeSpots){
    let d=g.createRadialGradient(x,z,0,x,z,r*1.5);d.addColorStop(0,'#000000a9');d.addColorStop(.58,'#0000004a');d.addColorStop(1,'#00000000')

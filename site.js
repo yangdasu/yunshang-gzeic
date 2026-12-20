@@ -1,3 +1,4 @@
+import {gradeSurface} from './grading.js'
 import {addTerrain} from './tiles.js'
 import {section} from './engine.js'
 import * as T from 'three'
@@ -61,7 +62,7 @@ function dormStair(){
   solid(-47,4.4,z,23.2,6.7,.09,false)
  }
 }
-export function ground(x,z){
+function rawGround(x,z){
  let y=elevation(x,z)
  if(x>-260&&x<535&&z<60&&z> -340)y=levelPads(x,z,y)
  // Keep the new lane level across its width, with a continuous descending grade.
@@ -116,26 +117,35 @@ export function shadow(x,y,z,w,d,opacity=1){
  }
  rect(x,y+.036,z,w,d,0xffffff,'ao',1,1)
 }
+// One campus-side lane narrows beside the lower pond. Keep the street axis,
+// opposite kerb and the marked campus walk in their original positions.
+function innerWidth(x){
+ return 1-.61*smooth(127,190,x)*(1-smooth(224,265,x))
+}
 export function path(points,w=6,k='road',c=0x939ca4,y=.069){
  roads.push({points,w,k})
+ const city=points===beijing
+ // Project both the joint fans and straight strips in site coordinates.
+ // This keeps the aggregate pattern continuous through turns and junctions.
+ const surface=(a,b,d,e)=>quad(a,b,d,e,c,k,[a[0]/4,-a[2]/4,b[0]/4,-b[2]/4,d[0]/4,-d[2]/4,e[0]/4,-e[2]/4])
+ const point=(x,z,dx,dz)=>{
+  const f=city&&dz<0?innerWidth(x):1
+  x+=dx*f;z+=dz*f
+  return [x,ground(x,z)+y,z]
+ }
  for(let i=1;i<points.length;i++){
-  let [x,z]=points[i-1],[u,v]=points[i],l=hypot(u-x,v-z),n=Math.ceil(l/1.16),nx=(z-v)/l*w*.5,nz=(u-x)/l*w*.5
-  for(let j=0;j<n;j++){
-   let pt=(t,s)=>{let a=lerp(x,u,t)+nx*s,b=lerp(z,v,t)+nz*s;return [a,ground(a,b)+y,b]}
-   const lanes=Math.ceil(w/1.12)
-   for(let q=0;q<lanes;q++){
-    let a=1-2*q/lanes,b=1-2*(q+1)/lanes
-    const u0=j*l/n/4,u1=(j+1)*l/n/4,v0=q*w/lanes/4,v1=(q+1)*w/lanes/4
-    quad(pt(j/n,a),pt((j+1)/n,a),pt((j+1)/n,b),pt(j/n,b),c,k,[u0,v0,u1,v0,u1,v1,u0,v1])
-   }
+  const [x,z]=points[i-1],[u,v]=points[i],l=hypot(u-x,v-z)
+  const step=w<=3?.64:1.04,n=Math.ceil(l/step),lanes=Math.ceil(w/step)
+  const nx=(z-v)/l*w*.5,nz=(u-x)/l*w*.5
+  const pt=(t,s)=>point(lerp(x,u,t),lerp(z,v,t),nx*s,nz*s)
+  for(let j=0;j<n;j++)for(let q=0;q<lanes;q++){
+   const a=1-2*q/lanes,b=1-2*(q+1)/lanes
+   surface(pt(j/n,a),pt((j+1)/n,a),pt((j+1)/n,b),pt(j/n,b))
   }
   if(i<points.length-1){
-   let p=t=>[u+cos(t)*w/2,ground(u+cos(t)*w/2,v+sin(t)*w/2)+y-.002,v+sin(t)*w/2]
-   for(let j=0;j<20;j++){
-    let a=p((j+1)*tau/20),b=p(j*tau/20)
-    const mix=(pt,r)=>{let x=lerp(u,pt[0],r),z=lerp(v,pt[2],r);return [x,ground(x,z)+y-.005,z]}
-    for(let q=1;q<=4;q++)quad(mix(a,q/4),mix(b,q/4),mix(b,(q-1)/4),mix(a,(q-1)/4),c,k)
-   }
+   const rings=Math.max(2,Math.ceil(w*.5/step))
+   const at=(j,q)=>point(u,v,cos(j*tau/20)*w*q/(2*rings),sin(j*tau/20)*w*q/(2*rings))
+   for(let j=0;j<20;j++)for(let q=1;q<=rings;q++)surface(at(j+1,q),at(j,q),at(j,q-1),at(j+1,q-1))
   }
  }
 }
@@ -294,7 +304,10 @@ export function base(){
  for(let i=1;i<drive.length;i++){
   const [x,z]=drive[i-1],[u,v]=drive[i],l=hypot(u-x,v-z)
   const p=t=>{let a=lerp(x,u,t/l),b=lerp(z,v,t/l);return [a,ground(a,b)+.249,b]}
-  for(let t=0;t<l;t+=.5)if((dist+t)%6<3)line(p(t),p(min(t+.5,l)),.112,0xffdf95)
+  for(let start=-dist%6;start<l;start+=6){
+   const end=min(start+3,l)
+   for(let a=max(start,0);a<end;a+=.48)line(p(a),p(min(a+.48,end)),.125,0xf6c451)
+  }
   dist+=l
  }
  section('Roads')
@@ -311,10 +324,10 @@ export function base(){
  for(let [points,wide] of [[beijing,true],[hualian,false]]){
   for(let i=1;i<points.length;i++){
    const [x,z]=points[i-1],[u,v]=points[i],l=hypot(u-x,v-z),c=(u-x)/l,s=(v-z)/l
-   const p=(t,k)=>{let a=x+c*t-s*k,b=z+s*t+c*k;return [a,ground(a,b)+.236,b]}
+   const p=(t,k)=>{if(wide&&k<0)k*=innerWidth(x+c*t);let a=x+c*t-s*k,b=z+s*t+c*k;return [a,ground(a,b)+.236,b]}
    for(let t=0;t<l;t+=3){
     for(let d of wide?[-8,-.14,.14,8]:[0])line(p(t,d),p(min(t+3,l),d),.114,abs(d)>1?0xf3f2df:0xffdb83)
-    if(wide&&t%6===0)for(let d of [-4.1,4.1])line(p(t,d),p(min(t+3,l),d),.13,0xf3f4e5)
+    if(wide&&t%6===0)for(let d of [-4.1,4.1])if(d>0||innerWidth(x+c*t)>.84)line(p(t,d),p(min(t+3,l),d),.13,0xf3f4e5)
    }
   }
  }
@@ -358,6 +371,8 @@ export function base(){
  // Reserve the stair corridor for the vegetation pass without paving over the treads.
  roads.push({points:[[-62,-99],[-35,-99]],w:3.6,k:'road'})
  dormStair()
+ // Keep ground-level traffic clear of the overhead bridge stairs.
+ path([[-137.5, -265.86], [-141, -270.9], [-160, -269.8], [-167, -265.71]],2.24,'pave',0xede5d2,.166)
  for(let [x0,x1,count] of [[92,107.65,31]]){
   for(let j=0;j<count;j++){
    const step=(x1-x0)/count,x=x0+(j+.5)*step,z=-99+max(0,x-103)*1.2
@@ -403,3 +418,5 @@ function levelPads(x,z,y){
  }
  return y
 }
+
+export const ground=gradeSurface(rawGround)

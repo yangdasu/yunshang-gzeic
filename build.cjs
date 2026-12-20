@@ -1,5 +1,5 @@
 const fs=require('fs'),esbuild=require('esbuild')
-const result=esbuild.buildSync({nodePaths:require.resolve.paths('three'),entryPoints:['main.js'],bundle:true,write:false,minify:true,legalComments:'none',loader:{'.webp':'dataurl'},target:'es2020'})
+const result=esbuild.buildSync({nodePaths:require.resolve.paths('three'),entryPoints:['main.js'],bundle:true,write:false,minify:true,legalComments:'none',loader:{'.mesh':'base64','.webp':'dataurl','.png':'dataurl','.ride':'base64'},target:'es2020'})
 const out=fs.readFileSync('ui.html','utf8')
 .replace('/*BADGE*/',fs.readFileSync('assets/badge.png').toString('base64'))
 .replace('/*CSS*/',()=>fs.readFileSync('style.css','utf8').replace('BRUSH',fs.readFileSync('assets/ink.woff2').toString('base64')))

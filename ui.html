@@ -19,7 +19,7 @@
   <button id="homeSettings">设置</button>
   <button id="walkGate" hidden>从校门重新出发　↗</button>
  </div>
- <div class="menuFoot"><button class="help">漫游指南</button><button id="about">版本信息　v0.1.1</button></div>
+ <div class="menuFoot"><button class="help">漫游指南</button><button id="about">版本信息　v0.1.2</button></div>
  <div class="stageSwitch"><button id="stagePrev" aria-label="上一处背景">‹</button><div><small>展示场景</small><strong id="stageName">校门</strong></div><button id="stageNext" aria-label="下一处背景">›</button></div>
 </section>
 <section id="walk">
@@ -28,18 +28,22 @@
   <div class="tools"><button class="disc" id="env" title="时间和天气 T" aria-label="时间和天气"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg></button><button class="disc" id="camera" title="专业相机 O · 快拍 P" aria-label="拍照"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="disc" id="menu" title="游戏设置 Esc" aria-label="游戏设置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.8 2.5 2 .9 2.5-1.1 2 3.5-2 2 .2 2.2-.2 2.2 2 2-2 3.5-2.5-1.1-2 .9L14 22h-4l-.8-2.5-2-.9-2.5 1.1-2-3.5 2-2L4.5 12l.2-2.2-2-2 2-3.5 2.5 1.1 2-.9Z"/></svg></button></div>
   <button id="mini" title="校园地图 M" aria-label="校园地图"><canvas id="radar" width="384" height="384"></canvas><span>地图　M</span></button>
   <div class="guide" id="onFoot">
-   <button class="disc" id="mode"><span>第三人称</span><kbd>C</kbd></button>
-   <button class="disc" id="flight">无人机<kbd>B</kbd></button>
+   <button class="disc" id="tourBtn">建筑巡游<kbd>R</kbd></button><button class="disc" id="mode"><span>第三人称</span><kbd>C</kbd></button>
+   <button class="disc" id="flight">无人机<kbd>B</kbd></button><button class="disc" id="rideBtn" aria-label="选择校园载具"><span id="rideLabel">载具</span><kbd>V</kbd></button>
    <button class="disc" id="bird">全校地形<kbd>G</kbd></button>
   </div>
   <div class="guide" id="inAir" hidden>
    <button class="disc" id="land">返回步行<kbd>Esc</kbd></button><button class="disc" id="proFlight">专业相机<kbd>O</kbd></button>
    <button class="disc" id="gimbal"><span>垂直俯拍</span><kbd>F</kbd></button>
    <button class="disc" id="track" aria-pressed="false"><span>目标跟踪</span><kbd>L</kbd></button>
-  </div><output class="disc" id="altitude" hidden></output>
+  </div><output class="disc" id="altitude" hidden></output><output id="speedDial" class="disc" hidden><b id="kmh">0</b> km/h</output>
   <div id="hints"><span id="keyTips"></span><span id="lookHint"></span></div>
   <div id="stick"><span></span></div><button id="run" class="disc" aria-pressed="false">奔跑</button><div id="lift" hidden><button class="disc" aria-label="上升">↑ 升</button><button class="disc" aria-label="下降">↓ 降</button></div>
  </div>
+ <div id="tourBar" hidden>
+ <button id="tourExit" class="disc">返回漫游</button>
+ <div class="glass tourBox"><div class="tourTitle"><button id="tourPrev" aria-label="上一处">‹</button><div><small id="tourIndex"></small><strong id="tourName"></strong></div><button id="tourNext" aria-label="下一处">›</button></div>
+ <p id="tourText"></p><div class="tourActions"><button id="tourPlay">暂停环绕</button><button id="tourGo">前往这里</button></div></div></div>
  <i id="aim" hidden></i>
  <div id="shoot" hidden><div id="crop"><div class="grid"></div></div>
  <div class="camBar"><button id="cancel" aria-label="退出相机">×</button><b id="source">PRO</b><button id="hideMe">隐藏角色</button><button id="camTrack">跟踪</button><button id="camTop">俯拍</button><button id="gridToggle">网格</button><button id="camReset">重置</button></div>
@@ -54,15 +58,20 @@
  <div id="atlas" hidden><div id="mapFrame"><div id="sheet"><img id="base" draggable="false"><div id="dots"></div><i id="here"></i></div><div id="zoom"><button>−</button><button>全图</button><button>＋</button></div></div>
  <div class="side"><input id="query" type="search" autocomplete="off" placeholder="搜索楼名、宿舍或球场"><div id="filters"></div><div id="places"></div></div></div>
  <div id="settings" hidden></div>
+ <div id="rides" hidden><div class="rideCards">
+  <button class="rideCard" id="yellowRide" data-ride="1"><img id="yellowBike" alt=""><strong>小黄</strong><span>前置车篮 · 暖黄车身</span></button>
+  <button class="rideCard" id="blueRide" data-ride="2"><img id="blueBike" alt=""><strong>小蓝</strong><span>宽座车身 · 蓝色头盔</span></button>
+  <button class="rideCard rideWalk" id="walkRide" data-ride="0"><span class="walkGlyph"><img id="walkAvatar" alt=""></span><strong>步行</strong><span>原地下车</span></button>
+ </div><p class="rideNote">W 前进，S 刹车或倒车，A / D 转向，Shift 加速。手机推摇杆骑行，轻点加速。按 C 切换到车把视角。</p></div>
  <div id="options" hidden>
-  <div class="actions"><button class="dress">选择角色 R</button><button id="weatherBtn">环境音乐 T</button><button class="help">操作帮助 H</button></div>
+  <div class="actions"><button class="dress">切换角色</button><button id="weatherBtn">环境音乐 T</button><button class="help">操作帮助 H</button></div>
   <div class="actions"><button id="gateBtn">回校门</button><button id="terrainBtn">全校地形 G</button></div>
   <label class="sensitivity">转向灵敏度 <input id="sense" type="range" min="40" max="200" step="10" value="100"><output id="senseVal">100%</output></label>
   <div class="actions"><button id="resume">继续漫游</button><button id="quit">返回首页</button></div>
  </div>
- <div id="version" hidden><strong>云上GZEIC　v0.1.1</strong><p>贵州电子信息职业技术学院 · 凯里校区</p><strong>本次更新</strong><ul><li>在 25 个区域补种 235 棵树，近景树木共 1,240 棵。</li><li>新增或校正 12 段道路和步道，调整两栋附楼、楼梯和地图。</li><li>细化校门、楼号牌、天桥与双塘曲桥，改善夜景和雨天反光。</li><li>优化全校地形视角、键鼠和触屏操作。</li></ul><p>地图可前往 26 个地点。漫游进度保存在当前浏览器。部分校园外观与实际场景可能有差异。</p></div>
- <div id="help" hidden><p>WASD 或方向键移动，电脑按住 Shift 奔跑，松开恢复步行。手机轻点奔跑键切换奔跑与步行。无人机模式下，电脑按住 Shift 加速，松开恢复正常速度。手机轻点加速键切换速度。移动鼠标转向，单击画面释放或恢复鼠标。手机用左侧摇杆移动，右侧滑动转向。</p>
- <p>C 切换第一、第三人称，R 选角色，T 调整时间、天气和季节。M 打开地图，G 查看全校地形，在地形图中按 N 显示或隐藏楼名。地图支持拖动平移。全校地形中，左键或单指左右拖动旋转，上滑切换到斜视，下滑回到俯视。右键或双指拖动平移，滚轮或双指捏合缩放。方向键也能转动视角，按 0 复位。</p>
+ <div id="version" hidden><strong>云上GZEIC　v0.1.2</strong><p>贵州电子信息职业技术学院 · 凯里校区</p><strong>人物操控与校园道路</strong><ul><li>沿用云上贵财的步行操控。停下后转动镜头，可从不同角度观察角色。</li><li>重整西北弯道、二食堂步道和环塘路的坡度，沿校界补齐围墙与绿篱。</li><li>可选奶娃、美团肥嘟嘟、牛来三款角色。</li><li>按 V 选择小黄、小蓝或步行，按 C 查看车把与实时时速。</li><li>按 R 巡游校园，F 俯瞰双亭曲桥，X 看校门。通过设置切换角色。</li><li>步行、奔跑和无人机速度提高 20%，优化定距绕拍与触控中断处理。</li><li>保留手绘路线和 1,240 棵近景树，更新枝干、树冠与树荫。</li></ul><p>地图可前往 26 个地点。漫游进度保存在当前浏览器。部分校园外观与实际场景可能有差异。</p></div>
+ <div id="help" hidden><p>按 V 或点「载具」选择小黄、小蓝或步行。骑行时 W 前进、S 刹车和倒车、A / D 转向，Shift 加速。手机推摇杆控制方向与速度。C 切换车把视角，V 可原地下车。</p><p>WASD 移动，人物会转向行进方向。按 ← / → 转动镜头，电脑按住 Shift 奔跑，松开恢复步行。手机轻点奔跑键切换奔跑与步行。无人机模式下，电脑按住 Shift 加速，松开恢复正常速度。手机轻点加速键切换速度。移动鼠标转向，单击画面释放或恢复鼠标。手机用左侧摇杆移动，右侧滑动转向。</p>
+ <p>C 切换第一、第三人称，R 开关建筑巡游，方向键切换景点，空格暂停，回车前往。地面按 X 看校门、F 俯瞰双塘。点设置切换角色，T 调整时间、天气和季节。M 打开地图，G 查看全校地形，在地形图中按 N 显示或隐藏楼名。地图支持拖动平移。全校地形中，左键或单指左右拖动旋转，上滑切换到斜视，下滑回到俯视。右键或双指拖动平移，滚轮或双指捏合缩放。方向键也能转动视角，按 0 复位。</p>
  <p>B 起飞或回到起飞点。E 上升，Q 下降，F 切换俯拍，L 后点选建筑或地面开始跟踪。O 打开相机，滚轮或双指变焦，P 快拍。Esc 退出当前模式或打开设置，H 查看帮助。</p>
  <div class="actions"><button id="toHome">返回首页</button></div></div>
  </article>

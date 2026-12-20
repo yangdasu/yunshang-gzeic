@@ -3,12 +3,13 @@ import {renderer,clamp,quality,setQuality} from './engine.js'
 const $=s=>document.querySelector(s)
 export function portraits(crew){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.05,12)
- cam.position.set(.39,1.51,-2.56);cam.lookAt(0,1.285,0)
+ cam.position.set(.43,1.47,-3.57);cam.lookAt(0,1.171,0)
  const light=new T.DirectionalLight(0xffe8cb,2.9)
  light.position.set(3,5,-4);scene.add(light,new T.HemisphereLight(0xfffffb,0xe1b29b,1.75))
- scene.background=new T.Color(0x255052)
+ scene.background=new T.Color()
  renderer.setPixelRatio(1);renderer.setSize(220,220,false)
- const images=crew.map(({group})=>{
+ const images=crew.map(({group},index)=>{
+  scene.background.setHex([0xd2efe5,0xffe8b6,0xdbe6fc][index])
   const model=group.clone()
   scene.add(model);renderer.render(scene,cam);scene.remove(model)
   return renderer.domElement.toDataURL('image/png')

@@ -70,14 +70,18 @@ export function initCollision(){
  }
 }
 export function move(p,dx,dz){
- const n=Math.ceil(hypot(dx,dz)/.23)
+ const n=Math.max(1,Math.ceil(hypot(dx,dz)/.18))
  const step=(x,z)=>{
   if(blocked(x,z))return false
   const y=floorAt(x,z,p.y)
-  if(y===null||Math.abs(p.y-y)>.74)return false
+  if(y===null||Math.abs(p.y-y)>=.34)return false
   Object.assign(p,{x,y,z});return true
  }
- for(let i=0;i<n;i++)if(!step(p.x+dx/n,p.z+dz/n)&&!step(p.x+dx/n,p.z))step(p.x,p.z+dz/n)
+ for(let i=0;i<n;i++){
+  if(step(p.x+dx/n,p.z+dz/n))continue
+  if(dx&&step(p.x+dx/n,p.z))continue
+  if(dz)step(p.x,p.z+dz/n)
+ }
 }
 export function safe(x,z){
  for(let r=0;r<=15;r+=.5)for(let j=0;j<24;j++){

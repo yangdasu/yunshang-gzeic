@@ -106,8 +106,10 @@ article:has(#atlas:not([hidden])){width:min(1220px,97vw)}#atlas{display:grid;gri
 #onFoot #bird{order:2}#onFoot #flight{order:3;background:#ffe097}
 #altitude{position:absolute;top:var(--gap);left:50%;transform:translateX(-50%);height:43px;white-space:nowrap;letter-spacing:1px}
 #version{line-height:1.65}#version ul{padding-left:1.35em;margin:.45em 0}#version li{margin:.35em 0}
-#settings .roles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.roles button{height:auto;flex-direction:column;padding:6px 3px 10px;gap:5px;min-width:0}
+#settings .roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.roles button{position:relative;height:auto;flex-direction:column;padding:4px 4px 11px;gap:9px;min-width:0;font-weight:650;font-size:clamp(12px,3.5vw,16px)}
+.roles .sel:after{content:'✓';position:absolute;top:7px;right:7px;border-radius:50%;background:#155c4c;color:white;font:700 11px/17px Arial;width:17px}
+@media(max-height:410px){.roles img{max-height:33dvh}}
 .roles img{width:100%;aspect-ratio:1;object-fit:contain;background:#234542;border-radius:9px}
 .environment{display:flex;align-items:center;gap:12px;margin-top:17px;font-size:14px}
 .environment input{accent-color:#15595a;max-width:100%;min-width:0}.environment input[type=range]{flex:1}
@@ -215,3 +217,37 @@ article:has(#atlas:not([hidden])){width:min(1220px,97vw)}#atlas{display:grid;gri
  #stick{width:100px;height:100px;left:max(clamp(54px,10vw,110px),calc(env(safe-area-inset-left) + 20px));bottom:max(clamp(38px,12dvh,64px),calc(env(safe-area-inset-bottom) + 20px))}
  #altitude{bottom:14px}
 }
+
+#rideBtn[data-bike="小黄"]{color:#ffdf7b}#rideBtn[data-bike="小蓝"]{color:#9cdfff}
+#rides[hidden]{display:none!important}#rides{padding:3px 0 0}
+.rideCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rideCard{position:relative;min-width:0;height:auto;min-height:180px;padding:12px;background:#e9efea;border:2px solid transparent;border-radius:14px;display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:left;white-space:normal;overflow:hidden;color:#173c3b}
+.rideCard:hover{background:#f4f2e8;border-color:#b8cfc2}
+.rideCard[aria-pressed=true]{border-color:#26977b;background:#e3f0e8}
+.rideCard img{width:100%;height:auto;aspect-ratio:1.46;object-fit:contain}
+.rideCard strong{font-size:19px;padding:0 5px}.rideCard>span:last-child{font-size:12px;color:#638078;padding:0 5px}
+.rideCard .walkGlyph{display:grid;place-items:center;min-height:121px;font-size:36px;font-weight:700;color:#597d63;background:linear-gradient(155deg,#eef2df,#d3e7cd);border-radius:10px}
+.rideNote{margin:12px 0 0;font-size:13px;color:#58736b}
+@media(max-width:500px){.rideCards{grid-template-columns:1fr;gap:6px}.rideCard{min-height:0;height:102px;display:grid;grid-template-columns:112px 1fr;grid-template-rows:1fr 1fr;column-gap:9px;padding:5px 10px}.rideCard img,.rideCard .walkGlyph{grid-row:1/3;grid-column:1;width:110px;height:88px;min-height:0}.rideCard strong{grid-column:2;align-self:end;font-size:16px}.rideCard>span:last-child{grid-column:2;align-self:start;font-size:11px}.rideNote{font-size:12px;margin-top:8px}}
+
+html,body,button,#view,#stick,#walk img{-webkit-touch-callout:none;-webkit-user-select:none}
+#query{-webkit-user-select:text;user-select:text}#stick,#run,#lift button,#view{touch-action:none}img{-webkit-user-drag:none}
+#onFoot #rideBtn{order:4;background:#dff3aa;color:#173b38;border-color:#effbc9}
+#onFoot #rideBtn kbd{border-color:#173b3870;color:inherit}
+#onFoot #rideBtn[data-bike="小黄"]{background:#ffd66d;color:#272812}#onFoot #rideBtn[data-bike="小蓝"]{background:#a6e1ff;color:#113752}
+#speedDial{position:absolute;left:50%;transform:translateX(-50%);top:var(--gap);display:flex;align-items:center;gap:7px;font:600 13px Arial;color:#e4f7ad;font-variant-numeric:tabular-nums}
+#kmh{font-size:24px;color:white}
+#rides .walkGlyph{min-height:0;aspect-ratio:1.46;background:transparent;overflow:hidden}
+#rides .walkGlyph img{border-radius:50%;width:74%;height:auto;aspect-ratio:1}
+#rides .rideCard{justify-content:center;align-items:stretch}
+#rides .rideCard>span:last-child{font-size:11px;line-height:1.6}
+#rides .rideCard[aria-pressed=true]::after{content:'✓';position:absolute;top:5px;right:5px;color:white;background:#21725b;font:700 13px/22px Arial;text-align:center;border-radius:50%;width:22px;height:22px}
+#rides .rideNote{line-height:1.8}
+#tourExit{position:absolute;top:var(--gap);left:var(--gap)}
+.tourBox{position:absolute;bottom:var(--gap);left:50%;transform:translateX(-50%);width:min(412px,94vw);padding:14px 17px;background:#092b31e3;text-align:center}
+.tourTitle,.tourActions{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.tourTitle small,.tourTitle strong{display:block}.tourTitle small{font-size:11px;color:#dcf6a8;letter-spacing:.13em}.tourTitle strong{font-size:20px;margin-top:4px}
+.tourTitle button{font:30px Georgia;background:#ffffff18;border-radius:50%}.tourBox p{font-size:13px;margin:10px 0 14px;color:#e8f3ed;line-height:1.55}
+.tourActions button{font-size:14px;height:36px;background:#ffffff20;flex:1}.tourActions #tourGo{background:#def4a7;color:#123635;font-weight:700}
+@media(max-width:750px),(pointer:coarse){#speedDial{top:auto;bottom:var(--gap);height:34px;min-height:34px;font-size:11px}#kmh{font-size:19px}}
+@media(max-height:550px){.tourBox{left:auto;right:var(--gap);transform:none;width:255px;padding:10px}.tourTitle strong{font-size:16px}.tourBox p{font-size:12px;margin:6px 0 9px}.tourTitle button{height:37px;min-width:37px}.tourActions button{height:32px;font-size:12px}.rideCard{min-height:0;padding:8px}.rideCard img,.rideCard .walkGlyph{max-height:84px}#rides .rideNote{font-size:12px;margin-top:6px}}

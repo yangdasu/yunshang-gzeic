@@ -1,3 +1,4 @@
+import {perimeter} from './perimeter.js'
 import {additions} from './infilling.js'
 import * as T from 'three'
 import {scene,camera,renderer,uni,mats,textures,V,col,clamp,smooth,lerp,rand,pick,sin,cos,sqrt,PI,abs,min,max,hypot,atan2,round,floor,tau,quad,box,pole,local,world,solid,hit,line,rect,wallSign,canvasTex,colliders,buildings,treeSpots,roads} from './engine.js'
@@ -13,7 +14,7 @@ import {terrainView} from './inspect.js'
 import {streets} from './streets.js'
 async function main(){
  await Promise.all([preload(),document.fonts.load('32px Ink')])
- base();architecture();section('Athletics');sports();section('Garden');vegetation();section('Bridge_and_fence');pond();streets();section('Additional_trees');fillGaps();bake()
+ base();architecture();section('Athletics');sports();section('Garden');vegetation();section('Bridge_and_fence');pond();streets();section('Additional_trees');fillGaps();perimeter();bake()
  console.log('built',performance.now(),soft)
  window.shot=(x,y,z,X,Y,Z,f=55,t=0,w=0,s=0)=>{
  window.freeze=true;climate(t,w,s);camera.near=.15;camera.fov=f;camera.position.set(x,y,z);camera.lookAt(X,Y,Z);resize()
@@ -37,6 +38,6 @@ window.plan=(x=133,z=-101,w=960,h=540)=>{
  top.position.set(x,750,z);top.up.set(0,0,-1);top.lookAt(x,0,z)
  animateDetails(1);renderer.render(scene,top)
 }
-roam(terrainView());window.ready=true
+await roam(terrainView());window.ready=true
 }
 main()

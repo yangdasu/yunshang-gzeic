@@ -1,3 +1,4 @@
+import {nearWall} from './perimeter.js'
 import {infill} from './infilling.js'
 import * as T from 'three'
 import {scene,camera,renderer,uni,mats,textures,V,col,clamp,smooth,lerp,rand,pick,sin,cos,sqrt,PI,abs,min,max,hypot,atan2,round,floor,tau,quad,box,pole,local,world,solid,hit,line,rect,wallSign,canvasTex,colliders,buildings,treeSpots,roads} from './engine.js'
@@ -12,10 +13,34 @@ function revisedClearance(x,z){
   return hypot(x-a-l*t,z-b-m*t)<w/2+.75
  }))
 }
+const noise=(x,z)=>.5+.5*sin(13.89*x+43.62*z)
+function limb(x,y,z,X,Y,Z,r,R){
+ const angle=atan2(Z-z,X-x),pitch=atan2(hypot(X-x,Z-z),Y-y)
+ const ring=(x,y,z,r,t)=>{
+  const u=cos(t)*r*cos(pitch),v=r*sin(t)
+  return [x+u*cos(angle)-v*sin(angle),y-cos(t)*r*sin(pitch),z+u*sin(angle)+v*cos(angle)]
+ }
+ for(let i=0;i<5;i++){
+  const a=i*tau/5,b=(i+1)*tau/5
+  quad(ring(x,y,z,r,b),ring(x,y,z,r,a),ring(X,Y,Z,R,a),ring(X,Y,Z,R,b),0x6c5741,'flat',1,1,.72)
+ }
+}
+function shiftFromWall(x,z){
+ for(let r=1.2;r<12;r+=.8)for(let j=0;j<20;j++){
+  const a=x+r*cos(j*2.4),b=z+r*sin(j*2.4)
+  if(nearWall(a,b,1.12)||onRoad(a,b,1.65)||revisedClearance(a,b)||a>165&&a<234&&b>0&&b<49)continue
+  if(colliders.some(o=>hit(o,a,b,1.25))||roads.some(({points,w})=>w<10&&points.slice(1).some(([u,v],i)=>{
+   const [X,Z]=points[i],dx=u-X,dz=v-Z,t=clamp(((a-X)*dx+(b-Z)*dz)/(dx*dx+dz*dz))
+   return hypot(a-X-dx*t,b-Z-dz*t)<w/2+.7
+  })))continue
+  return [a,b]
+ }
+ return null
+}
 function crown(x,y,z,w,h,kind,tint,n=3){
  // Intersecting branches in world space with alpha-tested individual leaf sprays.
  for(let i=0;i<n;i++){
-  let a=i*PI/n+.45,dx=w*.5*cos(a),dz=w*.5*sin(a),s=rand(.77,1.08)
+  let a=i*PI/n+.45+noise(x,z)*1.74,dx=w*.5*cos(a),dz=w*.5*sin(a),s=rand(.77,1.08)
   quad([x-dx,y-h*.51,z-dz],[x+dx,y-h*.51,z+dz],[x+dx*s,y+h*.54,z+dz*s],[x-dx*s,y+h*.54,z-dz*s],tint,kind,1,1,.6)
  }
  if(n>1){
@@ -42,20 +67,41 @@ function tree(x,z,H=rand(7.5,12),type=0,far=false,planted=false){
   if(!far){omitted++;movedTrees.push([x,z,H,type])}
   return
  }
+ if(nearWall(x,z)){
+  const pos=shiftFromWall(x,z)
+  if(!pos){
+   for(let j=0;j<2+(far?2:7+(type===2?0:8));j++)rand()
+   return
+  }
+  x=pos[0];z=pos[1];y=ground(x,z)
+ }
  let tint=col(pick([0xdee8ca,0xd4e891,0xb7d2c2,0xd1d599,0xaec99c,0xe5edb4])).multiplyScalar(rand(.78,1.25))
  if(type===3)tint=col(0xfde9a2)
  if(far&&x>=-287&&x<=612&&z>=-334&&z<=139){
   // Two tapered faces anchor the distant canopies.
   for(let [a,b] of [[r,0],[0,r]])quad([x-a,y-.25,z-b],[x+a,y-.25,z+b],[x+a*.47,y+H*.6,z+b*.47],[x-a*.47,y+H*.6,z-b*.47],0x65594a)
  }else if(!far){
-  shadow(x,y+.13,z,w*1.35,w*1.14)
-  pole(x,y,z,r*1.23,H*.52,0x645344,.07,6)
-  pole(x,y,z,r*1.32,1.23,0xe4e3d6,r*1.1,6)
+  // Use the terrain shadow atlas to keep contact shadows on the slope.
+  const phase=noise(x,z)*tau,paint=1.12+.18*noise(z,x),trunk=r*1.19
+  pole(x,y-.33,z,trunk*1.25,H*.54+.33,0x67523f,r*.52,8)
+  pole(x,y-.22,z,trunk*1.35,paint+.22,0xe5e1ce,trunk*1.2,8)
+  pole(x,y+paint,z,trunk*1.205,.046,0xbeb8a0,trunk*1.16,8)
+  const street=H>10&&onRoad(x,z,4.1)
+  const start=street?max(H*.235,2.95):H*.235
   for(let i=0;i<4;i++){
-   let a=rand()*tau,xx=x+sin(a)*w*.26,zz=z+cos(a)*w*.26
-   quad([x-r,y+H*.27,z],[x+r,y+H*.27,z],[xx+.058,y+H*.61,zz],[xx-.058,y+H*.61,zz],0x675844)
-   quad([x,y+H*.27,z-r],[x,y+H*.27,z+r],[xx,y+H*.61,zz+.05],[xx,y+H*.61,zz-.05],0x725743)
-   if(type!==2&&i%2===0)crown(xx,y+H*rand(.45,.7),zz,w*rand(.46,.69),h*.61,'leaf1',tint,2)
+   const a=phase+i*2.4+rand()*.55,b=y+start+H*i*.033
+   const xx=x+sin(a)*w*.29,zz=z+cos(a)*w*.29
+   const X=lerp(x,xx,.49),Z=lerp(z,zz,.49),Y=lerp(b,y+H*.65,.41)
+   limb(x,b,z,X,Y,Z,r*.77,r*.5)
+   limb(X,Y,Z,xx,y+H*.63,zz,r*.51,r*.14)
+   if(type!==2&&i%2===0)crown(xx,y+H*rand(.535,.72),zz,w*rand(.49,.70),h*.57,'leaf1',tint.clone().multiplyScalar(.86+.18*noise(xx,zz)),2)
+  }
+  if(type!==2)for(let i=0;i<2;i++){
+   const sun=tint.clone().multiplyScalar(1.14)
+   const a=phase+1.61*i,X=x+sin(a)*w*.22,Z=z+cos(a)*w*.22
+   const s=w*(.24+noise(X,Z)*.067),Y=y+H*(.74+.047*i)
+   quad([X-s,Y-h*.19,Z-s*.38],[X+s,Y-h*.23,Z+s*.38],[X+s*.8,Y+h*.29,Z+s*.44],[X-s*.8,Y+h*.26,Z-s*.44],sun,'leaf0',1,1,.79)
+   quad([X+s*.56,Y-h*.2,Z-s],[X-s*.56,Y-h*.19,Z+s],[X-s*.5,Y+h*.25,Z+s*.8],[X+s*.5,Y+h*.3,Z-s*.8],sun,'leaf1',1,1,.81)
   }
   solid(x,y,z,r*1.45,H*.5,r*1.45,false)
   treeSpots.push([x,z,w*.38])
@@ -122,7 +168,19 @@ function beds(x,z,w,d,a=0){
   }
  })
 }
-export function fillGaps(){infill(canopyCenters,tree)}
+export function fillGaps(){
+ infill(canopyCenters,tree)
+ // Keep the crossings clear of the low, staggered hedging.
+ for(const [a,b,u,v] of [[-136,71,-101,71],[-84,70,-7,69],[7,69,54,67.8],[-143,-62,-122,-62],[-113,-62,-101,-62],[-84,-62,-68,-62],[-55,-62,19,-62],[31,-62,80,-62],[471,-201,415,-162],[396,-149,368,-130]]){
+  const n=Math.ceil(hypot(u-a,v-b)/.72)
+  for(let i=0;i<=n;i++){
+   const x=lerp(a,u,i/n),z=lerp(b,v,i/n)
+   if(nearWall(x,z,.67)||onRoad(x,z,.92)||revisedClearance(x,z)||colliders.some(o=>hit(o,x,z,.61)))continue
+   const r=noise(x,z),h=.72+.28*r
+   crown(x,ground(x,z)+h*.46,z,1.7,h*1.45,'leaf1',r>.85?0xd5e881:0xbad879,2)
+  }
+ }
+}
 export function vegetation(){
  plantingBuildings=buildings.filter(o=>o.x!==-135.65&&o.x!==-5.6).concat(oldFootprints)
  plantingRoads=roads.filter(({points:p})=>!inkWalks.includes(p)&&!revisedRoads.slice(3,6).some(r=>r[1]===p)&&![-219.2,-126.8,-126,-47,41,97].includes(p[0][0])&&!(p[0][0]===-53&&p[0][1]===-215)&&!(p[0][0]===-153&&p[1][0]===-126)).concat(oldLanes)

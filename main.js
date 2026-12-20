@@ -2,7 +2,7 @@ import {perimeter} from './perimeter.js'
 import {additions} from './infilling.js'
 import * as T from 'three'
 import {scene,camera,renderer,uni,mats,textures,V,col,clamp,smooth,lerp,rand,pick,sin,cos,sqrt,PI,abs,min,max,hypot,atan2,round,floor,tau,quad,box,pole,local,world,solid,hit,line,rect,wallSign,canvasTex,colliders,buildings,treeSpots,roads} from './engine.js'
-import {section,preload,bake,quality,setQuality,climate,soft,resize} from './engine.js'
+import {section,preload,bake,quality,setQuality,climate,viewFog,soft,resize} from './engine.js'
 import {inkWalks,base,ground,school,drive,pondLink,revisedRoads} from './site.js'
 import {architecture} from './architecture.js'
 import {vegetation,fillGaps} from './green.js'
@@ -17,7 +17,7 @@ async function main(){
  base();architecture();section('Athletics');sports();section('Garden');vegetation();section('Bridge_and_fence');pond();streets();section('Additional_trees');fillGaps();perimeter();bake()
  console.log('built',performance.now(),soft)
  window.shot=(x,y,z,X,Y,Z,f=55,t=0,w=0,s=0)=>{
- window.freeze=true;climate(t,w,s);camera.near=.15;camera.fov=f;camera.position.set(x,y,z);camera.lookAt(X,Y,Z);resize()
+ window.freeze=true;climate(t,w,s);camera.near=.15;camera.fov=f;camera.position.set(x,y,z);camera.lookAt(X,Y,Z);resize();viewFog()
  animateDetails(1);renderer.render(scene,camera);console.log('frame',renderer.info.render.triangles,renderer.info.render.calls)
  }
  window.reviewGeom={additions,inkWalks,roads,buildings,drive,pondLink,revisedRoads,treeSpots,profile:drive.map(([x,z])=>[x,z,ground(x,z)])};window.roadReview=()=>{

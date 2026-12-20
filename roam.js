@@ -3,7 +3,7 @@ import {portraits,environment} from './environment.js'
 import {Raycaster} from 'three'
 import {cycling} from './cycling.js'
 import {campusTour} from './tour.js'
-import {scene,camera,renderer,uni,buildings,hit,clamp,hypot,sin,cos,atan2,PI,lerp,climate,resize,soft,quality,setQuality} from './engine.js'
+import {viewFog,scene,camera,renderer,uni,buildings,hit,clamp,hypot,sin,cos,atan2,PI,lerp,climate,resize,soft,quality,setQuality} from './engine.js'
 import {ground,approach} from './site.js'
 import {animateDetails} from './pond.js'
 import {mascot,roles,atmosphere,prepareRoles} from './actors.js'
@@ -117,16 +117,18 @@ export async function roam(overview){
  }
  $('#shade').onclick=e=>{if(e.target===$('#shade'))close()}
  $('#close').onclick=close
+ // Preserve the original on-disk slots (奶娃, 肥嘟嘟, 牛来) in both save keys.
+ const swapSlot=i=>[0,2,1][i]??0
  function save(){
   if(mode!=='walk')return
   const pos=takeoff?{...p,...takeoff.pos}:p
-  try{localStorage.setItem(storage,JSON.stringify(pos))}catch{}
+  try{localStorage.setItem(storage,JSON.stringify({...pos,style:swapSlot(pos.style)}))}catch{}
  }
  function restore(){
   try{
    let data=JSON.parse(localStorage.getItem(storage))
    if(data&&Object.keys(p).every(k=>Number.isFinite(data[k]))&&!blocked(data.x,data.z,0)){
-    Object.assign(p,data);if(!crew[p.style])p.style=0;return true
+    Object.assign(p,data);p.style=swapSlot(data.style);return true
    }
   }catch{}
   return false
@@ -142,9 +144,9 @@ export async function roam(overview){
    const b=document.createElement('button'),img=new Image()
    img.src=images[i];img.alt='';b.append(img,label);b.classList.toggle('sel',i===p.style);b.setAttribute('aria-pressed',String(i===p.style))
    b.onclick=()=>{
-    p.style=i;try{localStorage.setItem(storage+'-style',String(i))}catch{}
+    p.style=i;try{localStorage.setItem(storage+'-style',String(swapSlot(i)))}catch{}
     if(angle===1)kind(0)
-    renderProfile();save();close();toast('当前角色 · '+label)
+    renderProfile();save();close();if(mode!=='home')toast('当前角色 · '+label)
    }
    line.append(b)
   })
@@ -270,7 +272,7 @@ export async function roam(overview){
   mouseLook(false);save();close();overview.exit();mode=document.body.dataset.mode='home';resize()
   const has=restore()
   if(!has)place(0)
-  try{const key=localStorage.getItem(storage+'-style');if(key!==null&&crew[+key])p.style=+key}catch{}
+  try{const key=localStorage.getItem(storage+'-style');if(key!==null&&crew[+key])p.style=swapSlot(+key)}catch{}
   renderProfile();$('#start span').textContent=has?'继续漫游':'单人漫游';show('#walkGate',has)
   env.load(has)
  }
@@ -394,9 +396,9 @@ export async function roam(overview){
   const fullW=c.width/w,fullH=c.height/h
   camera.setViewOffset(fullW,fullH,(fullW-c.width)/2,(fullH-c.height)/2,c.width,c.height)
   renderer.setPixelRatio(1);renderer.setSize(c.width,c.height,false)
-  renderer.render(scene,camera)
+  viewFog();renderer.render(scene,camera)
   const g=c.getContext('2d');g.filter=view.style.filter||'none';g.drawImage(view,0,0)
-  camera.clearViewOffset();resize();renderer.render(scene,camera)
+  camera.clearViewOffset();resize();viewFog();renderer.render(scene,camera)
   c.toBlob(blob=>{
    a.href=URL.createObjectURL(blob);a.download='云上GZEIC-'+Date.now()+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
    toast('已生成照片　·　长边 2400 px')
@@ -567,7 +569,7 @@ export async function roam(overview){
   if(ride.bike)ride.bike.group.visible=false
   let fov=angle===0?57:firstFov
   if(tour.active){
-   tour.draw(camera,dt);uni.t.value=clock;animateDetails(clock);mood(dt,clock,p.sky);renderer.render(scene,camera);$('#loading').hidden=true;return
+   tour.draw(camera,dt);uni.t.value=clock;animateDetails(clock);mood(dt,clock,p.sky);viewFog();renderer.render(scene,camera);$('#loading').hidden=true;return
   }
   if(mode==='home'&&stage!==0){
    const [,x,y,z,a,b,c,f]=stages[stage]
@@ -576,13 +578,14 @@ export async function roam(overview){
   }else if(mode==='home'){
    obj.visible=true
    const portrait=innerWidth/innerHeight<.9
-   const [x,z]=approach(portrait?1.12:-.68,portrait?11:13.5)
-   const [u,v]=approach(portrait?0:-.9,portrait?17.5:18.5)
-   const [a,b]=approach(portrait?0:-6.6,0)
+   const distance=portrait?Math.max(18,11.5/camera.aspect):21.5
+   const [x,z]=approach(portrait?1.04:-1.07,portrait?distance-6.1:16.48)
+   const [u,v]=approach(portrait?0:-1.85,distance)
+   const [a,b]=approach(portrait?0:-4.45,0)
    obj.position.set(x,ground(x,z)+.19,z);obj.rotation.set(0,atan2(x-u,z-v),0,'YXZ')
    actor.tick(dt,0,clock)
    camera.position.set(u,ground(u,v)+(portrait?1.26:1.35),v)
-   camera.lookAt(a,ground(a,b)+(portrait?4.85:3.45),b)
+   camera.lookAt(a,ground(a,b)+(portrait?4.33:3.45),b)
    fov=portrait?69:Math.max(45,2*Math.atan(.79/camera.aspect)*180/PI)
   }else{
    const speed=lock?0:motion(dt)
@@ -636,7 +639,7 @@ export async function roam(overview){
   }
   camera.fov=fov;camera.near=angle===2&&mode==='walk'?.47:.08;camera.updateProjectionMatrix()
   uni.t.value=clock;animateDetails(clock);mood(dt,clock,p.sky)
-  renderer.render(scene,camera);$('#loading').hidden=true
+  viewFog();renderer.render(scene,camera);$('#loading').hidden=true
  }
  function frame(t){
   requestAnimationFrame(frame)

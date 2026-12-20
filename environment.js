@@ -2,19 +2,32 @@ import * as T from 'three'
 import {renderer,clamp,quality,setQuality} from './engine.js'
 const $=s=>document.querySelector(s)
 export function portraits(crew){
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.05,12)
- cam.position.set(.43,1.47,-3.57);cam.lookAt(0,1.171,0)
- const light=new T.DirectionalLight(0xffe8cb,2.9)
- light.position.set(3,5,-4);scene.add(light,new T.HemisphereLight(0xfffffb,0xe1b29b,1.75))
- scene.background=new T.Color()
- renderer.setPixelRatio(1);renderer.setSize(220,220,false)
- const images=crew.map(({group},index)=>{
-  scene.background.setHex([0xd2efe5,0xffe8b6,0xdbe6fc][index])
-  const model=group.clone()
-  scene.add(model);renderer.render(scene,cam);scene.remove(model)
-  return renderer.domElement.toDataURL('image/png')
- })
- return images
+ const stage=new T.Scene(),cam=new T.OrthographicCamera(-.76,.76,1.12,-1.12,.1,10)
+ cam.position.set(0,1.24,-5);cam.lookAt(0,.99,0)
+ const key=new T.DirectionalLight(16774367,2.1),rim=new T.DirectionalLight(15201535,2.2)
+ key.position.set(3,5,-4);rim.position.set(-3,4,2)
+ stage.add(key,rim,new T.HemisphereLight(16775935,16770516,1.85))
+ const width=304,height=448,canvas=document.createElement('canvas')
+ canvas.width=width;canvas.height=height
+ const ctx=canvas.getContext('2d'),frame=ctx.createImageData(width,height)
+ const rgba=new Uint8Array(frame.data.length)
+ const target=new T.WebGLRenderTarget(width,height,{colorSpace:T.SRGBColorSpace})
+ const prev=renderer.getRenderTarget(),alpha=renderer.getClearAlpha()
+ try{
+  renderer.setRenderTarget(target);renderer.setClearAlpha(0)
+  return crew.map(({rig})=>{
+   // Render the real skeleton at its native scale before placing it in the campus.
+   const root=rig.children[0]
+   stage.add(root)
+   try{renderer.render(stage,cam)}finally{rig.add(root)}
+   renderer.readRenderTargetPixels(target,0,0,width,height,rgba)
+   for(let y=0;y<height;y++)frame.data.set(rgba.subarray(y*width*4,(y+1)*width*4),(height-1-y)*width*4)
+   ctx.putImageData(frame,0,0)
+   return canvas.toDataURL()
+  })
+ }finally{
+  renderer.setRenderTarget(prev);renderer.setClearAlpha(alpha);target.dispose()
+ }
 }
 export function environment(p,storage,weather,save){
  const opt={minutes:null,rate:0,cycle:false,volume:30,music:true}

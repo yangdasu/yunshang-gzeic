@@ -1,6 +1,6 @@
 # 云上GZEIC · 贵州电子信息职业技术学院三维校园 v0.1.2
 
-[在线进入云上GZEIC](https://yangdasu.github.io/yunshang-gzeic/?v=0.1.2) · [从校门骑车出发](https://yangdasu.github.io/yunshang-gzeic/?v=0.1.2#cycling) · [下载 v0.1.2](https://github.com/yangdasu/yunshang-gzeic/releases/tag/v0.1.2)
+[在线进入云上GZEIC](https://yangdasu.github.io/yunshang-gzeic/?v=0.1.2) · [从校门骑车出发](https://yangdasu.github.io/yunshang-gzeic/?v=0.1.2#cycling) · [下载 v0.1.2 首发版](https://github.com/yangdasu/yunshang-gzeic/releases/tag/v0.1.2)
 
 ![凯里校区鸟瞰](preview.jpg)
 
@@ -13,6 +13,10 @@
 - **手机** 左手推摇杆移动，右手滑动转镜头。摇杆只跟随第一根按住它的手指。抬手、触控取消或窗口失焦时会清除移动输入。
 
 pedestrian.js 负责人物朝向、步点、步行镜头和摇杆，roam.js 处理输入与模式切换，motion.js 处理通行与地面高度。电校每个坐标单位为一米，已换算贵财地图的单位和朝向。步行约 4.01 米/秒，奔跑约 10.98 米/秒。
+
+## 校园光影与材质
+
+天空、日照、地面纹理与铺装参考云上贵财 v0.1.8，沿用凯里校区的山形、道路和建筑。valley.js 处理天空与地表，engine.js 处理天气、光照、树冠和窗面。
 
 ## 树木、道路与围墙
 
@@ -27,9 +31,9 @@ pedestrian.js 负责人物朝向、步点、步行镜头和摇杆，roam.js 处�
 
 在平坦开阔的路面按 **V** 或点无人机下方的载具按钮。选择小黄、小蓝或步行。两款车均使用[云上贵财 v0.1.7](https://github.com/yangdasu/yunshang-guicai/tree/5fe1ee5374207b78e60714cbc2f1dc8c3842a61a)的车身、车轮和转向组件，侧板换为电校校徽。已移除小蓝左车把上的蓝牌、支架和悬空字样，保留实时时速表。
 
-首页点击「我的角色」，或漫游中打开「设置 → 切换角色」。可选奶娃、美团肥嘟嘟和牛来，原有四款学生造型已移除。三款角色都支持走路、奔跑和骑行，切换后会记住选择。旧存档的第四款角色会自动切换成奶娃，位置仍然保留。
+首页点击「我的角色」，或漫游中打开「设置 → 切换角色」。可选奶娃、牛来和肥嘟嘟，原有四款学生造型已移除。三款角色都支持走路、奔跑和骑行，切换后会记住选择。旧存档的第四款角色会自动切换成奶娃，位置仍然保留。
 
-奶娃的步行模型和贴图来自原始 Blender 模型。原模型没有骨骼，骑行时使用原头部和单独制作的坐姿身体。美团肥嘟嘟与牛来依据三视图建模，毛发、关节和表情做了简化。第一人称骑行保留手套和时速表。
+三款角色的网格、骨骼、表情、步行和骑行动作来自[云上贵财 v0.1.8](https://github.com/yangdasu/yunshang-guicai/blob/38b5758bec84fc256a35a05c558e88ca3afd7984/game.js)。选角顺序与贵财一致，保留电校旧存档的角色与位置。第一人称骑行保留手套和时速表。
 
 - **W** 前进，**S** 制动后倒车，**A / D** 转向，按住 **Shift** 加速。手机推摇杆骑行，点右下角切换加速。
 - **C** 切换车把视角与第三人称。车把仪表按实际移动距离显示时速。第三人称下按 **O** 打开相机，拖动取景查看车身，按 **P** 保存照片。
@@ -52,7 +56,7 @@ Chrome 离线测试覆盖选车、加速、车把视角、拍照、巡游、地�
 28 条步行路线双向通行。小黄和小蓝按各自前后轮位置沿 19 条路线双向采样，76 组均通过，包括西北连接路和二食堂南侧步道。沿新墙线检查 9,436 个碰撞点，并检查 7 处预留开口和 26 个地图落点。水面、楼梯和场景边界的限制保持有效。骑行测试按路线采样，不包括高速转弯。二食堂南坡仍陡，建议减速。模型数据不能用于判断实地通行条件。
 
 
-车辆资源在 assets/yellow.ride 和 assets/blue.ride 中，采用四组压缩网格。scooters.js 负责组装和仪表，cycling.js 负责轮距与路面检测，actors.js 负责角色模型和动作，assets/frog.mesh 与 assets/frog.webp 保存奶娃的压缩网格与贴图，tour.js 保存 12 个景点的镜头。
+车辆资源在 assets/yellow.ride 和 assets/blue.ride 中，采用四组压缩网格。scooters.js 负责组装和仪表，cycling.js 负责轮距与路面检测，guicai-roles.js 与 actors.js 负责角色模型和动作，assets 中的 naiwa.mesh、niulai.mesh 与 feidudu.mesh 保存压缩网格，tour.js 保存 12 个景点的镜头。
 
 ## v0.1.1 更新内容
 

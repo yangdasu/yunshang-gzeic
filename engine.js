@@ -1,3 +1,6 @@
+import {valleySky,surfaceShader} from './valley.js'
+import grassNormal from './assets/grassNormal.webp'
+import slabNormal from './assets/slabNormal.webp'
 import boundary from './boundary.json'
 import {addFinish} from './tiles.js'
 import * as T from 'three'
@@ -25,9 +28,9 @@ export const lampPools=[]
 export const uni={t:{value:0},evening:{value:0},dark:{value:0},wet:{value:0},spring:{value:0},autumn:{value:0},frost:{value:0}}
 const loader=new T.TextureLoader()
 export async function preload(){
- await Promise.all(Object.entries({noon,dusk,leaf0,leaf1,leaf2,grass,road,pave,wall,grit,turf}).map(async ([k,url])=>{
+ await Promise.all(Object.entries({grassNormal,slabNormal,noon,dusk,leaf0,leaf1,leaf2,grass,road,pave,wall,grit,turf}).map(async ([k,url])=>{
   const t=textures[k]=await loader.loadAsync(url)
-  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping
+  t.colorSpace=k.endsWith("Normal")?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping
   if(k==='noon'||k==='dusk')t.wrapT=T.ClampToEdgeWrapping
  }))
  for(let k of ['flat','grass','pave','road','turf','wall','grit','glass','lit','foliage','roof','city','ridge','pitch','leaf0','leaf1','leaf2']){
@@ -41,14 +44,20 @@ export async function preload(){
    s.vertexShader=pre+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    vWorld=position;
    ${leaf?'transformed.x+=0.11*sin(position.z*0.6+t*1.7+position.x*.34)*uv.y;':''}`)
+   surfaceShader(k,s,textures)
    let code=''
    if(leaf||k=='foliage') code=`
     vec3 c=diffuseColor.rgb;
     float factor=0.55+0.45*sin(vWorld.z*.19+vWorld.x*.065);
     vec3 ochre=vec3(c.g*(1.38+factor), c.g*(0.30+factor*.57),c.b*.57);
-    outgoingLight=mix(outgoingLight,c*(.8-.52*dark),.74);
+    float backlight=.82+.22*factor;
+    vec3 canopy=c*vec3(.84,.84,1.24)*backlight;
+    float shade=smoothstep(.04,.42,c.g);
+    canopy=mix(canopy,vec3(.025,.054,.033)*(.5+factor),.17*(1.-shade));
+    outgoingLight=mix(outgoingLight,canopy*(.88-.66*dark),.83);
+    outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.2,.83,.71),evening*.73);
     outgoingLight*=.82+.16*sin(vWorld.y*1.6+vWorld.z*1.6)*cos(vWorld.x*.7+vWorld.y);outgoingLight=mix(outgoingLight,ochre*(1.0-.7*dark),autumn*.9);
-    outgoingLight=mix(outgoingLight,vec3(.64,.96,.37)*(.58+.4*factor)*(1.-dark*.84),spring*.29);outgoingLight=mix(outgoingLight,vec3(.70,.78,.83)*c.g*1.8,frost*.87);
+    outgoingLight=mix(outgoingLight,vec3(.21,.37,.096)*(.58+.4*factor)*(1.-dark*.84),spring*.18);outgoingLight=mix(outgoingLight,vec3(.76,.81,.86)*(.66+factor*.29)*(1.-.83*dark),frost*smoothstep(.03,.23,c.g)*.89);
    `
    if(k==='glass')code=`
     vec3 dir=normalize(vWorld-cameraPosition);
@@ -67,9 +76,15 @@ export async function preload(){
     refl+=vec3(.23,.37,.47)*smoothstep(.5,1.,dir.y+.51+u*.09)*smoothstep(.05,.45,vWorld.y/18.);
     refl+=vec3(1.,.67,.28)*evening*(.14+.12*line);
     refl=mix(refl,vec3(.65,.36,.27)*sky,evening*.57);
-    float on=step(.63,fract(sin(dot(floor(vWorld*vec3(.31,.255,.25)),vec3(7.78,13.31,19.32)))*127.16));
+    vec2 wall=vec2(dot(vWorld,vec3(n.z,0.,-n.x)),vWorld.y)*vec2(.69,.595);
+    vec2 cell=fract(wall),span=max(fwidth(wall),vec2(.001));
+    vec2 frame=(1.-smoothstep(.008-span*.4,.02+span*.55,.5-abs(cell-.5)))*(1.-smoothstep(.13,.6,span));
+    float pane=fract(sin(dot(floor(wall),vec2(12.94,7.58)))*3734.5);
+    float on=step(.68,pane);
+    float trim=max(frame.x,frame.y);
+    refl*=vec3(.87,.89,.91)*(.79+pane*.26);
     outgoingLight=mix(refl*(.67+.43*diffuseColor.g)+outgoingLight*.13,vec3(.022,.05,.108)+on*vec3(.93,.61,.27)*(.55+.4*st),dark);
-    outgoingLight+=evening*on*.14*vec3(1.,.68,.36);
+    outgoingLight+=evening*on*.24*vec3(1.,.68,.36);outgoingLight*=1.-trim*.32;
    `
    if(k==='ridge'||k==='city')code='outgoingLight*=mix(vec3(1.),vec3(.65,.60,.69),evening)*mix(vec3(1.),vec3(.044,.083,.16),dark);'
    if(!basic&&!leaf){
@@ -83,7 +98,7 @@ export async function preload(){
      float bottom=1.-smoothstep(.35,3.8,vWorld.y-groundY);
      float shade=mix(.52,1.,cavity);
      outgoingLight*=mix(vec3(.89,.94,1.)*shade,vec3(1.),1.-bottom);
-     float lamp=max(0.,atlas.g-atlas.b)*bottom*dark;
+     float lamp=max(0.,atlas.g-atlas.b)*bottom*(.22*evening+.78*dark);
      outgoingLight+=vec3(.69,.41,.16)*lamp*(.19+diffuseColor.rgb)*(.55+.45*max(inverseTransformDirection(normal,viewMatrix).y,0.));
      ${k==='wall'?'outgoingLight*=.87+.13*smoothstep(0.,.45,fract((vWorld.y+.12)/3.55));':''}
      ${k==='grass'?'outgoingLight*=.93+.08*sin(vWorld.x*.51)*sin(vWorld.z*.66)+.13*cos(vWorld.x*.113+vWorld.z*.09);':''}
@@ -131,63 +146,43 @@ function initSky(){
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.000073;sun.shadow.normalBias=.084;sun.shadow.radius=1.8
  sun.target.position.set(140,0,-93)
  const sky=new T.Mesh(new T.SphereGeometry(1600,48,32),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{...uni,brightSky:{value:textures.noon},warmSky:{value:textures.dusk}},
+ side:T.BackSide,depthWrite:false,uniforms:{
+  day:{value:textures.noon},sunset:{value:textures.dusk},dusk:uni.evening,night:uni.dark,
+  tm:uni.t,cloud:cloudCover,snow:uni.frost,sunRay:sunRay,valleyFog:{value:scene.fog.color}
+ },
  vertexShader:`varying vec3 dir;void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec3 dir;uniform sampler2D brightSky,warmSky;uniform float evening, dark, wet, t;
- void main(){
- vec3 d=normalize(dir);
- float v=0.103+asin(clamp(d.y,-1.,1.))*.572;
- float u=atan(d.z,d.x)/6.2831853+.895+t*.00021;
- vec3 a=textureLod(brightSky,vec2(u,v),0.).rgb;
- float portion=smoothstep(0.,.47,d.y);
- a=mix(a,vec3(.04,.28,.74),portion*.34*(1.-a.r));
- a=mix(vec3(.72,.865,.96),a,smoothstep(-.04,.18,d.y));
- vec3 b=textureLod(warmSky,vec2(u+.075,v),0.).rgb;
- b*=vec3(1.19,.70,.64);
- b+=vec3(.36,.105,.045)*(1.-smoothstep(.0,.32,d.y));
- b=mix(b,b*vec3(.44,.52,.72)+a*vec3(.49,.42,.54)*.51,smoothstep(.05,.31,d.y));
- float r=distance(d,normalize(vec3(-.34,.147,-.94)));
- b+=vec3(1.,.54,.15)*(.52*exp(-6.*r)+.56*exp(-26.*r)+1.8*exp(-64.*r));
- b+=vec3(1.,.94,.74)*(1.-smoothstep(.029,.032,r))*1.6;
- vec3 c=mix(a,b,evening);
- vec2 p=floor(d.xy*830.+d.z*132.);
- float star=step(.998,fract(sin(dot(p,vec2(17.41,79.36)))*2688.66))*smoothstep(.08,.48,d.y);
- float moon=distance(d,normalize(vec3(.7,.4,-.61)));
- vec3 night=vec3(.004,.012,.045)+vec3(.054,.094,.166)*exp(-5.*max(d.y,0.))+.018*a+star*.75+vec3(1.,.97,.79)*(1.-smoothstep(.024,.026,moon)+.3*exp(-14.*moon));
- c=mix(c,night,dark);
- c=mix(c,vec3(.44,.55,.62)*(.44+a*.45)*(1.-dark*.87),wet*.86);
- gl_FragColor=vec4(c,1.);
- #include <colorspace_fragment>
- }`
+ fragmentShader:valleySky
  }))
  sky.renderOrder=20;scene.add(sky);sky.frustumCulled=false
  sky.onBeforeRender=(r,s,c)=>{sky.position.copy(c.position);sky.updateMatrixWorld(true)}
  setQuality(quality);climate(0,0,0)
 }
+const sunRay={value:V()},cloudCover={value:0}
+let groundFog=.0022
+export function viewFog(){
+ const altitude=max(0,camera.position.y-18)
+ scene.fog.density=groundFog*(.18+.82/(1+(altitude/105)**1.75))
+}
 export function climate(time,weather,season,minutes){
- const e=+(time===1),n=+(time===2),w=+(weather===1),s=+(weather===2)
- uni.evening.value=e;uni.dark.value=n;uni.wet.value=w+s*.7;uni.autumn.value=+(season===1);uni.spring.value=+(season===3);uni.frost.value=s||+(season===2)
- sun.color.set([0xfff0dd,0xffba76,0x97b6ff][time]);sun.intensity=[2.6,2.82,.55][time]*(1-.74*w-.55*s)
- sun.position.set(...[[465,520,326],[572,241,214],[412,462,-286]][time])
- hemi.color.set([0xd5efff,0xfcdbe8,0x97baf2][time]);hemi.groundColor.set(n?0x8472aa:0xe1d2be);hemi.intensity=[1.46,1.32,.61][time]*(1-w*.2)
- scene.fog.color.set([0xc1dfea,0xffc591,0x22375b][time]);if(w||s)scene.fog.color.lerp(col(n?0x384058:0xaabdc9),.85)
- scene.fog.density=.00143+n*.0007+(.0021*w+.0028*s)
- if(Number.isFinite(minutes)){
-  const m=minutes
-  const sunset=m<720?1-smooth(365,470,m):smooth(980,1120,m)
-  const night=m<720?1-smooth(300,380,m):smooth(1120,1240,m)
-  uni.evening.value=sunset;uni.dark.value=night
-  const mix=(a,b,c)=>lerp(lerp(a,b,sunset),c,night)
-  const tint=(a,b,c)=>col(a).lerp(col(b),sunset).lerp(col(c),night)
-  sun.color.copy(tint(0xfff0dd,0xffba76,0x97b6ff))
-  sun.intensity=mix(2.6,2.82,.55)*(1-.74*w-.55*s)
-  hemi.color.copy(tint(0xd5efff,0xfcdbe8,0x97baf2))
-  hemi.intensity=mix(1.46,1.32,.61)*(1-w*.2)
-  scene.fog.color.copy(tint(0xc1dfea,0xffc591,0x22375b))
-  if(w||s)scene.fog.color.lerp(col(night>.5?0x384058:0xaabdc9),.85)
-  scene.fog.density=.00143+night*.0007+.0021*w+.0028*s
-  sun.position.set(465,mix(520,241,462),mix(326,214,-286))
- }
+ const hours=Number.isFinite(minutes)?minutes/60:[12,18.5,22][time]
+ const offset=[.6,0,-.65,0][season],rise=6.25-offset,set=18.6+offset
+ const margin=min(hours-rise,set-hours)
+ const dusk=1-smooth(0,2.1,margin),night=1-smooth(-1.25,.24,margin)
+ const rain=+(weather===1),snow=+(weather===2),cloud=rain?.85:snow?.24:0
+ const arc=PI*(hours-rise)/(set-rise)
+ uni.evening.value=dusk;uni.dark.value=night;uni.wet.value=rain
+ uni.autumn.value=+(season===1);uni.spring.value=+(season===3);uni.frost.value=snow||+(season===2)
+ cloudCover.value=cloud
+ hemi.groundColor.set(14997709).lerp(col(14804462),snow).lerp(col(8419733),night)
+ hemi.color.set(15069183).lerp(col(16767683),dusk*(1-cloud)).lerp(col(9547227),night)
+ hemi.intensity=(1.84-.69*dusk)*(1-.4*night)+cloud*.16+snow*.045
+ sun.color.set(16773080).lerp(col(16750677),dusk*(1-cloud)).lerp(col(11455231),night)
+ sun.intensity=(2.39+.18*dusk)*(1-.88*night)*(1-cloud)
+ sunRay.value.set(cos(arc)*65,21+57*max(0,sin(arc)),33+offset*13).normalize()
+ sun.position.copy(sun.target.position).addScaledVector(sunRay.value,760)
+ scene.fog.color.set(12702175).lerp(col(15644575),dusk*(1-night*.49)).lerp(col(13226458),cloud).lerp(col(2505047),night)
+ groundFog=.0022*(1+rain*1.25+snow*.34+night*.12)
+ viewFog()
  renderer.shadowMap.needsUpdate=true
 }
 // Static geometry is batched by finish. Coordinates are in metres, with the pitch at the origin.
